@@ -30,6 +30,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       }
 
       const data = await res.json();
+      if (data.status === 'error') {
+        sendResponse({ ok: false, error: data.error || 'Could not extract content from this page.' });
+        return;
+      }
       sendResponse({ ok: true, duplicate: data.status === 'duplicate', nodeId: data.node_id });
     } catch (e) {
       sendResponse({ ok: false, error: e.message || 'Network error' });
