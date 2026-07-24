@@ -223,4 +223,6 @@ async def quick_add_html(request: Request, body: QuickAddHtmlRequest):
         loop.run_in_executor(None, graph_service.process_node, node_id)
 
     logger.info("quickadd_html_success", user_id=user_id, url=body.url, type=content_type, extraction_failed=extraction_failed)
-    return {"status": "error" if extraction_failed else "queued", "node_id": node_id}
+    if extraction_failed:
+        return {"status": "error", "node_id": node_id, "error": "Could not extract any content from this page"}
+    return {"status": "queued", "node_id": node_id}

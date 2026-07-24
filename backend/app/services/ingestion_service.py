@@ -1630,6 +1630,19 @@ class IngestionService:
         parsed = urlparse(url)
         domain = parsed.netloc.replace("www.", "")
 
+        # Confirmed live: a user logged into X, saving a plain tweet via the
+        # extension, still got "Processing failed" — trafilatura is built for
+        # <article>/<p>-shaped blog/news pages, and a tweet's DOM is deeply
+        # nested, JS-driven markup with none of that structure, so the generic
+        # path below reliably finds nothing even with real, authenticated HTML
+        # in hand. Try X's actual DOM hooks first; only X Articles (a
+        # different, more document-like layout) fall through to the generic
+        # extractor, same as before.
+        if domain in ("x.com", "twitter.com"):
+            tweet_result = self._extract_tweet_from_dom(html, url)
+            if tweet_result:
+                return tweet_result
+
         import trafilatura
         content = trafilatura.extract(html, include_comments=False, include_tables=True)
 
@@ -1651,6 +1664,52 @@ class IngestionService:
                 "extracted_via": "extension_html",
             },
         }
+
+    def _extract_tweet_from_dom(self, html: str, url: str) -> Optional[Dict[str, Any]]:
+        """Pull tweet text/author directly out of X's rendered DOM using its
+        own data-testid hooks, instead of running it through trafilatura's
+        generic article extraction (which expects <article>/<p> structure a
+        tweet's markup never has). Returns None — not an empty result — when
+        nothing is found, so the caller falls back to the generic extractor
+        rather than treating "no tweet markup" as "extraction failed"."""
+        try:
+            from bs4 import BeautifulSoup
+            soup = BeautifulSoup(html, "html.parser")
+
+            # On a /status/{id} page the primary tweet is the first
+            # data-testid="tweet" article; later ones in the DOM are replies
+            # or quote-tweets further down the thread.
+            article = soup.find(attrs={"data-testid": "tweet"})
+            if not article:
+                return None
+
+            text_el = article.find(attrs={"data-testid": "tweetText"})
+            text = text_el.get_text(separator=" ", strip=True) if text_el else ""
+            if not text:
+                return None
+
+            name_el = article.find(attrs={"data-testid": "User-Name"})
+            author_block = name_el.get_text(separator=" ", strip=True) if name_el else ""
+            handle_match = re.search(r"@(\w+)", author_block)
+            handle = handle_match.group(1) if handle_match else ""
+            author = author_block.split("@")[0].strip() if "@" in author_block else author_block
+
+            title = f"{author} @{handle}: {text[:120]}" if author else text[:120]
+
+            return {
+                "title": title[:400],
+                "content": text,
+                "thumbnail_url": f"https://unavatar.io/twitter/{handle}" if handle else None,
+                "metadata": {
+                    "domain": "x.com",
+                    "author": author,
+                    "handle": handle,
+                    "extracted_via": "extension_html_dom",
+                },
+            }
+        except Exception as e:
+            logger.warning("tweet_dom_extract_failed", url=url, error=str(e))
+            return None
 
     def _extract_html_title(self, html: str) -> str:
         """Extract <title> tag from HTML."""
