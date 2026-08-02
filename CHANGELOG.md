@@ -2,6 +2,22 @@
 
 All notable changes to Tacit are documented here.
 
+## [1.0.0.2] - 2026-08-02
+
+### Added
+- YouTube transcript pages (`/yt/{id}/{slug}`) now emit `VideoObject` JSON-LD
+  structured data (title, description, thumbnail, upload date, duration,
+  embed/content URL, uploader) — this is what both Google's video rich
+  results and AI answer engines parse most reliably, on top of the existing
+  title/meta-description/OG/canonical tags.
+
+### Fixed
+- Stored XSS: the LinkedIn share button's clipboard-copy script interpolated
+  the video/tweet title into a `<script>` block via `json.dumps()` without
+  escaping `</` — a title containing `</script><script>...</script>` (fully
+  attacker-controlled, since titles come from YouTube/X metadata) could break
+  out of the script tag and run arbitrary JS for every visitor to that page.
+
 ## [1.0.0.1] - 2026-07-22
 
 ### Fixed
