@@ -432,6 +432,26 @@ def _group_segments(segments: list) -> list:
     return [{"start": p["start"], "text": " ".join(p["texts"])} for p in paras]
 
 
+def _yt_dlp_date_to_iso(date_str) -> str:
+    """yt-dlp's upload_date metadata is YYYYMMDD (e.g. "20240115") -- convert to
+    ISO 8601 (2024-01-15) for JSON-LD's uploadDate. Returns "" on anything else
+    (missing, already-ISO, malformed) rather than guessing."""
+    if not date_str or not isinstance(date_str, str) or len(date_str) != 8 or not date_str.isdigit():
+        return ""
+    return f"{date_str[:4]}-{date_str[4:6]}-{date_str[6:8]}"
+
+
+def _seconds_to_iso8601_duration(seconds) -> str:
+    """schema.org's VideoObject.duration wants ISO 8601 (PT1H2M3S), not raw seconds."""
+    if not isinstance(seconds, (int, float)) or seconds <= 0:
+        return ""
+    seconds = int(seconds)
+    h, rem = divmod(seconds, 3600)
+    m, s = divmod(rem, 60)
+    parts = "".join(f"{v}{u}" for v, u in ((h, "H"), (m, "M"), (s, "S")) if v)
+    return f"PT{parts}" if parts else ""
+
+
 def _slugify(title: str) -> str:
     """URL-friendly slug for the pretty share URLs (/yt/{id}/{slug}, /s/{id}/{slug}).
     Decorative only — routes resolve by id, the slug is never looked up."""
@@ -522,6 +542,37 @@ def build_transcript_html(data: dict, canonical_url: str, md_url: str) -> str:
     )
     uploader_line = f'<span class="tc-uploader">{uploader}</span>' if uploader else ""
 
+    # Computed outside the f-string below -- Python's f-strings (this project
+    # targets 3.9) can't contain a backslash inside a {...} expression, and this
+    # needs one to escape "</" so an evil title can't break out of <script>.
+    raw_title_js_safe = json.dumps(raw_title).replace("</", "<\\/")
+
+    jsonld_html = ""
+    if video_id:
+        jsonld = {
+            "@context": "https://schema.org",
+            "@type": "VideoObject",
+            "name": raw_title,
+            "description": desc_raw or raw_title,
+            "thumbnailUrl": [thumb] if thumb else [],
+            "uploadDate": _yt_dlp_date_to_iso(meta.get("upload_date")),
+            "embedUrl": f"https://www.youtube.com/embed/{video_id}",
+            "contentUrl": source_url or f"https://www.youtube.com/watch?v={video_id}",
+            "duration": _seconds_to_iso8601_duration(meta.get("duration")),
+            "publisher": {"@type": "Organization", "name": "Tacit", "url": "https://www.trytacit.app"},
+        }
+        if uploader:
+            jsonld["creator"] = {"@type": "Person", "name": meta.get("uploader")}
+        # Drop keys with no value rather than emitting null/empty fields.
+        jsonld = {k: v for k, v in jsonld.items() if v not in (None, "", [])}
+        # Escape "</" so the JSON payload can't break out of the <script> tag
+        # if a title/description ever contained it (untrusted YouTube input).
+        jsonld_html = (
+            '<script type="application/ld+json">'
+            + json.dumps(jsonld).replace("</", "<\\/")
+            + "</script>"
+        )
+
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -540,6 +591,7 @@ def build_transcript_html(data: dict, canonical_url: str, md_url: str) -> str:
 <meta name="twitter:title" content="{title}">
 <meta name="twitter:description" content="{og_description}">
 <meta name="twitter:image" content="{html.escape(thumb)}">
+{jsonld_html}
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&family=Hanken+Grotesk:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{{--primary:#C26C33;--bg:#15171C;--surface:#13151A;--text:#ECE6D6;--text-secondary:#C7C2B2;--border:rgba(236,230,214,0.12);}}
@@ -586,7 +638,7 @@ h2{{font-family:'Newsreader',serif;font-size:18px;margin:32px 0 12px;}}
 document.querySelectorAll('.tc-share-btn').forEach(function(a) {{
     if (a.href.indexOf('linkedin.com') === -1) return;
     a.addEventListener('click', function() {{
-        navigator.clipboard?.writeText({json.dumps(raw_title)}).then(function() {{
+        navigator.clipboard?.writeText({raw_title_js_safe}).then(function() {{
             var original = a.textContent;
             a.textContent = 'Copied caption!';
             setTimeout(function() {{ a.textContent = original; }}, 2500);
