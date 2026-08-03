@@ -47,35 +47,40 @@ async function initAuth() {
             await new Promise(r => setTimeout(r, 100));
         }
         if (!window.Clerk) throw new Error('Clerk JS failed to load from clerk.trytacit.app');
+        // Read colors from styles.css's :root rather than hardcoding hex here --
+        // this used to duplicate clerk-appearance.ts/sign-in.html/sign-up.html's
+        // literal values by hand, which is exactly how they drifted out of sync
+        // during the copper->blue "Deep Field" migration.
+        const cssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
         await window.Clerk.load({
             signInUrl: '/sign-in',
             signUpUrl: '/sign-up',
             afterSignOutUrl: '/sign-in',
             appearance: {
                 variables: {
-                    colorPrimary: '#C26C33',
-                    colorBackground: '#191C24',
-                    colorText: '#ECE6D6',
-                    colorTextSecondary: '#A8A395',
-                    colorInputBackground: '#13151A',
-                    colorInputText: '#ECE6D6',
-                    colorDanger: '#A8442C',
-                    colorSuccess: '#43707A',
+                    colorPrimary: cssVar('--tacit-blue'),
+                    colorBackground: cssVar('--tacit-auth-bg'),
+                    colorText: cssVar('--tacit-cream'),
+                    colorTextSecondary: cssVar('--tacit-muted'),
+                    colorInputBackground: cssVar('--tacit-ink-2'),
+                    colorInputText: cssVar('--tacit-cream'),
+                    colorDanger: cssVar('--tacit-ember'),
+                    colorSuccess: cssVar('--tacit-cyan'),
                     borderRadius: '3px',
                     fontFamily: '"Hanken Grotesk", system-ui, sans-serif',
                     fontFamilyButtons: '"IBM Plex Mono", ui-monospace, monospace',
                 },
                 elements: {
                     card: {
-                        backgroundColor: '#191C24',
-                        border: '1px solid rgba(236,230,214,0.13)',
+                        backgroundColor: cssVar('--tacit-auth-bg'),
+                        border: `1px solid ${cssVar('--tacit-hairline')}`,
                         borderRadius: '8px',
                         boxShadow: '0 30px 70px rgba(0,0,0,0.55)',
                     },
-                    headerTitle: { fontFamily: '"Newsreader", Georgia, serif', fontWeight: '500', color: '#F2ECDD', fontSize: '27px' },
-                    headerSubtitle: { color: '#A8A395' },
-                    formButtonPrimary: { backgroundColor: '#C26C33', color: '#15171C', fontFamily: '"IBM Plex Mono", monospace', letterSpacing: '0.03em' },
-                    footerActionLink: { color: '#C26C33', fontWeight: '600' },
+                    headerTitle: { fontFamily: '"Newsreader", Georgia, serif', fontWeight: '500', color: cssVar('--tacit-cream-hi'), fontSize: '27px' },
+                    headerSubtitle: { color: cssVar('--tacit-muted') },
+                    formButtonPrimary: { backgroundColor: cssVar('--tacit-blue'), color: '#04070E', fontFamily: '"IBM Plex Mono", monospace', letterSpacing: '0.03em' },
+                    footerActionLink: { color: cssVar('--tacit-blue'), fontWeight: '600' },
                 },
             },
         });
@@ -96,7 +101,7 @@ async function initAuth() {
         // Show error — don't fail open in production
         document.body.style.visibility = 'visible';
         document.body.innerHTML = `<div style="color:#e6edf3;padding:60px;font-family:system-ui;background:#0f1419;min-height:100vh">
-            <h2 style="color:#c05621">Authentication error</h2>
+            <h2 style="color:#3E8EFF">Authentication error</h2>
             <p style="color:#8b949e">${e.message}</p>
             <p style="color:#6e7681;font-size:12px">${e.stack || ''}</p>
         </div>`;
@@ -793,7 +798,7 @@ function drawEdges(edges) {
         line.setAttribute('y1', sc.y);
         line.setAttribute('x2', tc.x);
         line.setAttribute('y2', tc.y);
-        line.setAttribute('stroke', '#c05621');
+        line.setAttribute('stroke', '#3E8EFF');
         line.setAttribute('stroke-width', strokeWidth);
         line.setAttribute('stroke-opacity', opacity);
         line.setAttribute('stroke-dasharray', edge.auto_generated ? '6 4' : 'none');
@@ -1659,7 +1664,7 @@ async function openBillingPanel() {
     const usageSectionV2 = () => {
         const rows = Object.entries(status.usage || {}).map(([category, stats]) => {
             const barPct = Math.min(stats.pct, 100);
-            const barColor = stats.pct >= 100 ? '#e53e3e' : stats.pct >= 80 ? '#ed8936' : '#c05621';
+            const barColor = stats.pct >= 100 ? '#e53e3e' : stats.pct >= 80 ? '#ed8936' : '#3E8EFF';
             return `
                 <div style="margin-bottom:12px;">
                     <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-secondary);margin-bottom:4px;">
@@ -1678,7 +1683,7 @@ async function openBillingPanel() {
 
     const usageSectionV1 = () => {
         const barPct = isUnlimited ? 0 : Math.min(status.pct_used, 100);
-        const barColor = status.pct_used >= 95 ? '#e53e3e' : status.pct_used >= 80 ? '#ed8936' : '#c05621';
+        const barColor = status.pct_used >= 95 ? '#e53e3e' : status.pct_used >= 80 ? '#ed8936' : '#3E8EFF';
         return isUnlimited
             ? `<div style="color:var(--text-secondary);font-size:14px;">${status.tokens_used.toLocaleString()} used · unlimited</div>`
             : `<div style="color:var(--text);font-size:14px;margin-bottom:8px;">${status.tokens_used.toLocaleString()} / ${status.tokens_limit.toLocaleString()}</div>
