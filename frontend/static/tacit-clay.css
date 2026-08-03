@@ -1,0 +1,208 @@
+/* ==========================================================================
+   TACIT — CLAY THEME (light-first)
+   Load AFTER frontend/static/styles.css:
+
+     <link rel="stylesheet" href="/static/styles.css">
+     <link rel="stylesheet" href="/static/tacit-clay.css">
+
+   Layer 1 re-values the existing --tacit-* tokens (no renames, so every
+   token-driven rule flips automatically). Layer 2 patches only the rules
+   that hard-code a dark-theme assumption. Nothing else in styles.css
+   needs to change. To roll back, remove the one <link>.
+   ========================================================================== */
+
+/* ============================ 1. TOKENS ============================== */
+:root {
+    color-scheme: light;
+
+    /* --- New names (the light-first palette) --- */
+    --tacit-paper:        #F5EEEA;  /* page ground */
+    --tacit-paper-2:      #EDE4DE;  /* recessed: panels, header, sheets */
+    --tacit-board:        #2B2426;  /* the canvas itself stays dark */
+    --tacit-board-hi:     #332A2C;
+    --tacit-card-paper:   #FAF3E8;  /* index-card paper */
+    --tacit-clay:        #BC4128;  /* accent FILL (buttons, mark, bars) */
+    --tacit-clay-bright: #D2543A;  /* fill hover */
+    --tacit-clay-ink:    #A5341F;  /* accent TEXT / links on paper — 5.8:1 */
+    --tacit-clay-glow:   #E0674A;  /* accent on the dark board only */
+    --tacit-on-accent:    #FDF4EE;  /* label on clay fill — 5.0:1 */
+    --tacit-ink-hi:       #1F1A1B;  /* headlines — 14.9:1 on paper */
+
+    /* --- Existing names, re-valued (roles unchanged) --- */
+    --tacit-ink:           var(--tacit-paper);    /* page ground + label-on-accent */
+    --tacit-ink-2:         var(--tacit-paper-2);
+    --tacit-navy:          var(--tacit-board);
+    --tacit-navy-hi:       var(--tacit-board-hi);
+    --tacit-copper:        var(--tacit-clay);
+    --tacit-copper-bright: var(--tacit-clay-bright);
+    --tacit-teal:          #3D6560;
+    --tacit-brick:         #8E3A2B;
+    --tacit-olive:         #6B6533;
+    --tacit-slate-blue:    #4C57A0;
+
+    /* text ramp inverts (ratios vs #F5EEEA) */
+    --tacit-cream-hi:      #1F1A1B;  /* 14.9:1 */
+    --tacit-cream:         #2E2627;  /* 13.3:1 */
+    --tacit-cream-dim:     #453B3C;  /*  9.6:1 */
+    --tacit-muted:         #6B5F60;  /*  5.1:1 */
+    --tacit-faint:         #8A7C7D;  /*  3.3:1 — ≥14px or non-text only */
+
+    --tacit-hairline:      rgba(31,26,27,0.14);
+    --tacit-grid-line:     rgba(250,243,232,0.05);  /* graph paper now only on the board */
+    --tacit-thread:        rgba(250,243,232,0.30);
+    --tacit-shadow-card:     0 10px 22px rgba(31,26,27,0.22);
+    --tacit-shadow-elevated: 0 20px 44px rgba(31,26,27,0.28);
+
+    /* app aliases */
+    --primary-dark:  #8E2E1B;
+    --accent:        var(--tacit-clay-ink);
+    --surface-hover: #E6DAD3;
+    --border-subtle: rgba(31,26,27,0.08);
+}
+
+/* ======================= 2. DARK-ASSUMPTION PATCHES ================== */
+
+/* --- Chrome --------------------------------------------------------- */
+.app-header { background: rgba(245,238,234,0.86); }
+.tool-group,
+.usage-meter { background: rgba(31,26,27,0.04); }
+.usage-meter:hover { border-color: rgba(31,26,27,0.28); color: var(--tacit-ink-hi); }
+.icon-btn:hover {
+    background: var(--surface-hover);
+    color: var(--tacit-ink-hi);
+    border-color: rgba(31,26,27,0.28);
+}
+.chat-hdr-btn:hover { background: var(--surface-hover); color: var(--tacit-ink-hi); }
+.chat-hdr-btn--primary { color: var(--tacit-clay-ink); }
+.chat-hdr-btn--primary:hover { background: rgba(188,65,40,0.10); color: var(--tacit-clay-ink); }
+
+/* --- The board stays dark ------------------------------------------- */
+.canvas-viewport,
+.canvas-loader { background-color: var(--tacit-board); }
+
+/* --- Index cards: paper + dark type --------------------------------- */
+.canvas-card {
+    background: var(--tacit-card-paper);
+    color: var(--tacit-ink-hi);
+    border-color: rgba(31,26,27,0.16);
+}
+.card-title { color: var(--tacit-ink-hi); }
+.tc-ghost-card { background: var(--tacit-card-paper); }
+
+/* --- Anything sitting ON the board needs light type ----------------- */
+.empty-state h2,
+.canvas-loader-insight { color: #F5EEEA; }
+.empty-state p { color: #B3A9A3; }
+.empty-examples span { color: #948881; border-color: rgba(250,243,232,0.18); }
+.empty-action-btn { color: #D8CCC5; border-color: rgba(250,243,232,0.22); }
+.empty-action-btn:hover { color: #FAF3E8; border-color: rgba(250,243,232,0.42); }
+.empty-action-btn.primary {
+    background: var(--tacit-clay);
+    color: var(--tacit-on-accent);
+    border-color: var(--tacit-clay);
+}
+.empty-action-btn.primary:hover {
+    background: var(--tacit-clay-bright);
+    border-color: var(--tacit-clay-bright);
+}
+.empty-action-btn.ghost { color: #D8CCC5; border-bottom-color: rgba(250,243,232,0.30); }
+.empty-action-btn.ghost:hover { color: #FAF3E8; border-bottom-color: rgba(250,243,232,0.60); }
+
+.canvas-loader-verb,
+.canvas-loader-dot { color: var(--tacit-clay-glow); }
+.canvas-loader-dot { background: var(--tacit-clay-glow); }
+.canvas-loader-verb-static,
+.canvas-loader-counter-row { color: #948881; }
+.canvas-loader-glow { background: radial-gradient(circle, rgba(224,103,74,0.28), transparent 68%); }
+.canvas-loader-track { background: rgba(250,243,232,0.14); }
+.canvas-loader-fill { background: var(--tacit-clay-glow); }
+.tc-thread-copper { stroke: rgba(224,103,74,0.34); }
+/* index.html sets the loader mark's stroke inline — change it to #E0674A */
+
+/* --- Accent alphas (were copper #C26C33 / legacy ember #C05621) ------ */
+.category-item.active,
+.history-item.active { background: rgba(188,65,40,0.09); }
+.canvas-card.highlighted { box-shadow: 0 0 12px rgba(188,65,40,0.35); }
+@keyframes highlightPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(188,65,40,0.55); }
+    50%      { box-shadow: 0 0 0 10px rgba(188,65,40,0); }
+}
+.person-rel,
+.note-card-tag {
+    background: rgba(188,65,40,0.12);
+    color: var(--tacit-clay-ink);
+    border-color: rgba(188,65,40,0.28);
+}
+.detail-action-btn:hover {
+    background: rgba(188,65,40,0.07);
+    border-color: var(--tacit-clay-ink);
+    color: var(--tacit-clay-ink);
+}
+.detail-url:hover,
+.related-icon,
+.detail-key-points li::before,
+.ts-link { color: var(--tacit-clay-ink); }
+.share-popover-item:hover { background: rgba(188,65,40,0.09); color: var(--tacit-clay-ink); }
+.share-popover-item:hover .share-popover-icon { color: var(--tacit-clay-ink); }
+
+/* --- Chat bubbles --------------------------------------------------- */
+.message.user .message-bubble { background: var(--tacit-clay); color: var(--tacit-on-accent); }
+.message.assistant .message-bubble {
+    background: var(--tacit-card-paper);
+    color: var(--tacit-ink-hi);
+    border-color: rgba(188,65,40,0.35);
+}
+.message.assistant .message-bubble strong { color: var(--tacit-ink-hi); }
+.message.assistant .message-bubble a {
+    color: var(--tacit-clay-ink);
+    text-decoration-color: rgba(188,65,40,0.45);
+}
+.message.assistant .message-bubble a:hover {
+    color: var(--tacit-ink-hi);
+    text-decoration-color: var(--tacit-ink-hi);
+}
+
+/* --- Status colors (dark-mode neons fail on paper) ------------------- */
+.usage-meter.near-limit { color: #9C5300; border-color: #9C5300; }
+.usage-meter.at-limit   { color: #8C1D18; border-color: #8C1D18; }
+.person-delete-btn:hover,
+.note-delete-btn:hover,
+.card-error,
+.detail-error { color: #8C1D18; }
+.toast-error   { border-color: rgba(140,29,24,0.40); color: #8C1D18; }
+.toast-success { border-color: rgba(46,125,50,0.40);  color: #2E7D32; }
+.canvas-card.card-duplicate {
+    border-color: #B5761A !important;
+    box-shadow: 0 0 0 1px rgba(181,118,26,0.35) !important;
+}
+.type-youtube   { color: #C62828; border-color: rgba(198,40,40,0.3); }
+.type-tiktok    { color: #1B6B72; border-color: rgba(27,107,114,0.3); }
+.type-instagram { color: #B02A5B; border-color: rgba(176,42,91,0.3); }
+.type-webpage   { color: #1F63B8; border-color: rgba(31,99,184,0.3); }
+
+/* --- Overlays & primary buttons ------------------------------------- */
+.tour-overlay,
+.modal-overlay,
+.bulk-add-overlay,
+.ios-shortcut-overlay { background: rgba(31,26,27,0.45); }
+.tour-btn-next,
+.bulk-submit-btn {
+    background: var(--tacit-clay);
+    color: var(--tacit-on-accent);
+    border-color: var(--tacit-clay);
+}
+
+/* ============================ 3. MOBILE ============================== */
+@media (max-width: 768px) {
+    /* the canvas becomes a list — it is paper, not board, so recess it
+       one step to keep the cream cards legible as objects */
+    #canvasViewport { background: var(--tacit-paper-2); }
+    .canvas-card { box-shadow: 0 2px 6px rgba(31,26,27,0.10); }
+
+    .mobile-tab.active { color: var(--tacit-clay-ink); }
+    .mobile-add-modal { background: rgba(31,26,27,0.45); }
+    .mobile-add-sheet button {
+        background: var(--tacit-clay);
+        color: var(--tacit-on-accent);
+    }
+}

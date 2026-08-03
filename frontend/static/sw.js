@@ -3,7 +3,7 @@
 // A fixed cache name here previously meant a bad cached app.js could persist
 // forever, surviving hard refreshes and cache/cookie clears (Cache Storage is
 // separate from both).
-const CACHE = 'tacit-v3';
+const CACHE = 'tacit-v4';
 
 self.addEventListener('install', e => {
     self.skipWaiting();
@@ -21,7 +21,8 @@ self.addEventListener('fetch', e => {
     // come straight from the network so a bad deploy can't get stuck cached
     // and a fixed one can't get masked by a stale/corrupted cache entry.
     const url = e.request.url;
-    if (url.includes('/api/') || url.includes('/static/app.js') || url.includes('/static/styles.css')) {
+    if (url.includes('/api/') || url.includes('/static/app.js') || url.includes('/static/styles.css')
+        || url.includes('/static/tacit-clay.css') || url.includes('/static/profile-modal-clay.css')) {
         return;
     }
     // Everything else (e.g. the shell page): network-first, cached fallback

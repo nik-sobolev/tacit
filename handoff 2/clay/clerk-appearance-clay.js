@@ -1,0 +1,156 @@
+// TACIT — Clerk appearance, CLAY theme.
+// Drop-in replacement for the `tacitAppearance` object in
+// frontend/static/sign-in.html and frontend/static/sign-up.html.
+
+const tacitAppearance = {
+    variables: {
+        colorPrimary: '#BC4128',
+        colorBackground: '#FAF3E8',
+        colorText: '#1F1A1B',
+        colorTextSecondary: '#6B5F60',
+        colorInputBackground: '#F0E8E3',
+        colorInputText: '#2E2627',
+        colorDanger: '#8C1D18',
+        colorSuccess: '#2E7D32',
+        borderRadius: '3px',
+        fontFamily: '"Hanken Grotesk", system-ui, sans-serif',
+        fontFamilyButtons: '"IBM Plex Mono", ui-monospace, monospace',
+    },
+    elements: {
+        rootBox: { width: '100%' },
+        card: {
+            backgroundColor: '#FAF3E8',
+            border: '1px solid rgba(31,26,27,0.14)',
+            borderRadius: '8px',
+            boxShadow: '0 20px 44px rgba(31,26,27,0.18)',
+        },
+        headerTitle: {
+            fontFamily: '"Newsreader", Georgia, serif',
+            fontWeight: '500',
+            fontStyle: 'normal',
+            color: '#1F1A1B',
+            fontSize: '27px',
+        },
+        headerSubtitle: { color: '#6B5F60' },
+        socialButtonsBlockButton: {
+            backgroundColor: 'transparent',
+            border: '1px solid rgba(31,26,27,0.20)',
+            color: '#2E2627',
+        },
+        dividerLine: { backgroundColor: 'rgba(31,26,27,0.14)' },
+        dividerText: {
+            fontFamily: '"IBM Plex Mono", monospace',
+            textTransform: 'uppercase',
+            letterSpacing: '0.1em',
+            color: '#6B5F60',
+            fontSize: '11px',
+        },
+        formFieldLabel: {
+            fontFamily: '"IBM Plex Mono", monospace',
+            textTransform: 'uppercase',
+            letterSpacing: '0.1em',
+            fontSize: '11px',
+            color: '#544748',
+        },
+        formFieldInput: {
+            backgroundColor: '#F0E8E3',
+            border: '1px solid rgba(31,26,27,0.18)',
+            color: '#2E2627',
+        },
+        formButtonPrimary: {
+            backgroundColor: '#BC4128',
+            color: '#FDF4EE',
+            fontFamily: '"IBM Plex Mono", monospace',
+            letterSpacing: '0.03em',
+            border: 'none',
+        },
+        footer: { backgroundColor: '#FAF3E8' },
+        footerActionText: { color: '#6B5F60' },
+        footerActionLink: { color: '#A5341F', fontWeight: '600', fontStyle: 'normal' },
+
+        // ---- My Profile: UserButton trigger + popover ----------------
+        userButtonAvatarBox: {
+            width: '28px',
+            height: '28px',
+            borderRadius: '3px',
+            border: '1px solid rgba(31,26,27,0.18)',
+        },
+        userButtonAvatarImage: { borderRadius: '2px' },
+        userButtonTrigger: {
+            borderRadius: '3px',
+            '&:focus': { boxShadow: '0 0 0 2px rgba(188,65,40,0.35)' },
+        },
+        userButtonPopoverCard: {
+            backgroundColor: '#FAF3E8',
+            border: '1px solid rgba(31,26,27,0.14)',
+            borderRadius: '8px',
+            boxShadow: '0 20px 44px rgba(31,26,27,0.18)',
+        },
+        userButtonPopoverMain: { backgroundColor: '#FAF3E8' },
+        userButtonPopoverActions: { backgroundColor: '#FAF3E8' },
+        userButtonPopoverActionButton: {
+            color: '#2E2627',
+            borderTopColor: 'rgba(31,26,27,0.10)',
+            '&:hover': { backgroundColor: '#E6DAD3', color: '#1F1A1B' },
+        },
+        userButtonPopoverActionButtonText: { color: 'inherit' },
+        userButtonPopoverActionButtonIcon: { color: '#A5341F' },
+        userPreviewMainIdentifier: { color: '#1F1A1B', fontWeight: '600' },
+        userPreviewSecondaryIdentifier: { color: '#6B5F60' },
+        userButtonPopoverFooter: { display: 'none' },
+
+        // ---- My Profile: full profile page / modal --------------------
+        modalBackdrop: { backgroundColor: 'rgba(31,26,27,0.45)' },
+        modalContent: { borderRadius: '8px' },
+        navbar: {
+            backgroundColor: '#EDE4DE',
+            borderRight: '1px solid rgba(31,26,27,0.14)',
+        },
+        navbarButton: {
+            color: '#6B5F60',
+            fontFamily: '"IBM Plex Mono", monospace',
+            textTransform: 'uppercase',
+            letterSpacing: '0.1em',
+            fontSize: '11px',
+            borderRadius: '3px',
+            '&:hover': { color: '#1F1A1B', backgroundColor: '#E6DAD3' },
+        },
+        navbarButtonIcon: { color: '#A5341F' },
+        navbarMobileMenuButton: { color: '#2E2627' },
+        headerBackLink: { color: '#A5341F' },
+        pageScrollBox: { backgroundColor: '#FAF3E8' },
+        profileSectionTitleText: {
+            fontFamily: '"Newsreader", Georgia, serif',
+            fontWeight: '500',
+            fontStyle: 'normal',
+            color: '#1F1A1B',
+        },
+        profileSectionPrimaryButton: { color: '#A5341F' },
+        profileSection: { borderBottomColor: 'rgba(31,26,27,0.10)' },
+        accordionTriggerButton: {
+            color: '#2E2627',
+            '&:hover': { backgroundColor: '#E6DAD3' },
+        },
+        formFieldSuccessText: { color: '#2E7D32' },
+        formFieldErrorText: { color: '#8C1D18' },
+        badge: {
+            backgroundColor: 'rgba(188,65,40,0.12)',
+            color: '#A5341F',
+            border: '1px solid rgba(188,65,40,0.28)',
+            borderRadius: '2px',
+            fontFamily: '"IBM Plex Mono", monospace',
+            textTransform: 'uppercase',
+            letterSpacing: '0.08em',
+        },
+        avatarImageActionsUpload: { color: '#A5341F' },
+        fileDropAreaBox: {
+            backgroundColor: '#F0E8E3',
+            borderColor: 'rgba(31,26,27,0.18)',
+        },
+        fileDropAreaButtonPrimary: { color: '#A5341F' },
+    },
+    layout: {
+        socialButtonsPlacement: 'top',
+        logoImageUrl: '/static/tacit-mark.svg',
+    },
+};

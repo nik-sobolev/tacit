@@ -1,0 +1,137 @@
+/* ==========================================================================
+   TACIT — transcript pages, CLAY
+   For the backend-rendered /yt/ pages: backend/app/main.py,
+   build_transcript_html(). That function embeds its own <style> block —
+   replace its contents with this, or serve this file and link it.
+
+   Upright type only: request Newsreader 500;600 and IBM Plex Mono 400;500
+   with NO ital axis.
+   ========================================================================== */
+:root {
+    --paper:      #F5EEEA;
+    --paper-2:    #EDE4DE;
+    --card:       #FAF3E8;
+    --clay:       #BC4128;
+    --clay-ink:   #A5341F;
+    --on-accent:  #FDF4EE;
+    --ink-hi:     #1F1A1B;
+    --ink:        #2E2627;
+    --lead:       #453B3C;
+    --muted:      #6B5F60;
+    --meta:       #8A7C7D;
+    --hairline:   rgba(31,26,27,0.14);
+    color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Hanken Grotesk", system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+}
+
+em, i, cite, blockquote { font-style: normal; }
+
+.wrap { max-width: 760px; margin: 0 auto; padding: 40px 24px 96px; }
+
+header { display: flex; align-items: center; gap: 12px; padding-bottom: 24px; border-bottom: 1px solid var(--hairline); }
+header .mark { width: 22px; height: 22px; flex: none; }
+header .wordmark {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 13px;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--ink-hi);
+}
+
+.eyebrow {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+h1 {
+    font-family: "Newsreader", Georgia, serif;
+    font-weight: 500;
+    font-style: normal;
+    font-size: 34px;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+    color: var(--ink-hi);
+    margin: 20px 0 10px;
+    text-wrap: pretty;
+}
+h2 {
+    font-family: "Newsreader", Georgia, serif;
+    font-weight: 500;
+    font-size: 22px;
+    color: var(--ink-hi);
+    margin: 40px 0 12px;
+}
+
+.meta { display: flex; flex-wrap: wrap; gap: 10px 18px; color: var(--meta); font-family: "IBM Plex Mono", monospace; font-size: 12px; }
+.meta a { color: var(--clay-ink); }
+
+.lead { color: var(--lead); font-size: 17px; }
+
+a { color: var(--clay-ink); text-decoration-color: rgba(188,65,40,0.45); }
+a:hover { color: var(--ink-hi); text-decoration-color: var(--ink-hi); }
+
+.summary {
+    background: var(--card);
+    border: 1px solid var(--hairline);
+    border-left: 2px solid var(--clay);
+    border-radius: 5px;
+    padding: 22px 24px;
+    margin: 28px 0;
+}
+.summary .eyebrow { color: var(--clay-ink); }
+
+.key-points { list-style: none; padding: 0; margin: 12px 0 0; }
+.key-points li { position: relative; padding-left: 20px; margin-bottom: 8px; }
+.key-points li::before { content: ""; position: absolute; left: 0; top: 10px; width: 8px; height: 1px; background: var(--clay-ink); }
+
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 20px 0 0; }
+.tag {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border: 1px solid rgba(31,26,27,0.16);
+    border-radius: 2px;
+    padding: 4px 7px;
+}
+
+.transcript { margin-top: 12px; }
+.ts-row { display: grid; grid-template-columns: 68px 1fr; gap: 14px; padding: 7px 0; border-top: 1px solid rgba(31,26,27,0.07); }
+.ts-link { font-family: "IBM Plex Mono", monospace; font-size: 12px; color: var(--clay-ink); text-decoration: none; }
+.ts-link:hover { text-decoration: underline; }
+.ts-text { color: var(--ink); }
+
+footer {
+    margin-top: 64px;
+    padding-top: 20px;
+    border-top: 1px solid var(--hairline);
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+@media (max-width: 600px) {
+    .wrap { padding: 28px 18px 72px; }
+    h1 { font-size: 27px; }
+    .ts-row { grid-template-columns: 56px 1fr; gap: 10px; }
+}

@@ -1,0 +1,185 @@
+/* ==========================================================================
+   TACIT — browser extension popup, CLAY
+   For browser-extension/popup.html. Replace its inline <style> block with
+   this, or ship as popup-clay.css and link it.
+   The popup is a 320px paper card: no board, no grid.
+   ========================================================================== */
+:root {
+    --paper:     #F5EEEA;
+    --paper-2:   #EDE4DE;
+    --card:      #FAF3E8;
+    --clay:      #BC4128;
+    --clay-hi:   #D2543A;
+    --clay-ink:  #A5341F;
+    --on-accent: #FDF4EE;
+    --ink-hi:    #1F1A1B;
+    --ink:       #2E2627;
+    --muted:     #6B5F60;
+    --meta:      #8A7C7D;
+    --hairline:  rgba(31,26,27,0.14);
+    --error:     #8C1D18;
+    --success:   #2E7D32;
+    color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+em, i { font-style: normal; }
+
+body {
+    width: 320px;
+    margin: 0;
+    padding: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Hanken Grotesk", system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.popup-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    background: var(--paper-2);
+    border-bottom: 1px solid var(--hairline);
+}
+.popup-header .mark { width: 20px; height: 20px; flex: none; }
+.popup-header .wordmark {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 12px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--ink-hi);
+}
+.popup-header .usage {
+    margin-left: auto;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--meta);
+    border: 1px solid var(--hairline);
+    border-radius: 999px;
+    padding: 2px 8px;
+}
+
+.popup-body { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+
+.page-preview {
+    background: var(--card);
+    border: 1px solid rgba(31,26,27,0.16);
+    border-radius: 5px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.page-preview .source {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #3D6560;
+}
+.page-preview .title {
+    font-family: "Newsreader", Georgia, serif;
+    font-weight: 500;
+    font-style: normal;
+    font-size: 16px;
+    line-height: 1.25;
+    color: var(--ink-hi);
+    text-wrap: pretty;
+}
+.page-preview .url {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 10px;
+    color: var(--meta);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+label {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+input[type="text"], textarea {
+    width: 100%;
+    background: #F0E8E3;
+    border: 1px solid rgba(31,26,27,0.18);
+    border-radius: 3px;
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 13px;
+    padding: 8px 10px;
+}
+input[type="text"]:focus, textarea:focus {
+    outline: none;
+    border-color: var(--clay);
+}
+
+.btn-row { display: flex; gap: 8px; }
+
+button.primary {
+    flex: 1;
+    min-height: 40px;
+    background: var(--clay);
+    color: var(--on-accent);
+    border: 1px solid var(--clay);
+    border-radius: 3px;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background-color 150ms cubic-bezier(0.4,0,0.2,1);
+}
+button.primary:hover { background: var(--clay-hi); border-color: var(--clay-hi); }
+button.primary:disabled { opacity: 0.5; cursor: default; }
+
+button.ghost {
+    min-height: 40px;
+    padding: 0 12px;
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid rgba(31,26,27,0.20);
+    border-radius: 3px;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+button.ghost:hover { background: #E6DAD3; border-color: rgba(31,26,27,0.28); }
+
+.tacit-icon { color: currentColor; flex-shrink: 0; }
+
+.status {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.status.ok { color: var(--success); }
+.status.error { color: var(--error); }
+
+a { color: var(--clay-ink); }
+a:hover { color: var(--ink-hi); }
+
+.popup-footer {
+    padding: 10px 14px;
+    border-top: 1px solid var(--hairline);
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--meta);
+    display: flex;
+    justify-content: space-between;
+}

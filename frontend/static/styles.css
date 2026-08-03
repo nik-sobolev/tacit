@@ -2,6 +2,12 @@
 
 html, body { height: 100%; overflow: hidden; }
 
+/* No italic anywhere -- emphasis is carried by color and weight, never
+   slant (see handoff 2/NO-ITALIC.md). Precautionary: catches markdown's
+   *text* -> <em> in chat message rendering, not fixing an existing
+   violation -- no <em>/<i> tags exist in live markup as of this migration. */
+em, i, cite, blockquote { font-style: normal; }
+
 :root {
     /* === Tacit brand tokens (Deep Field) === */
     --tacit-ink:           #05070E;
