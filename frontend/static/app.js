@@ -101,7 +101,7 @@ async function initAuth() {
         // Show error — don't fail open in production
         document.body.style.visibility = 'visible';
         document.body.innerHTML = `<div style="color:#e6edf3;padding:60px;font-family:system-ui;background:#0f1419;min-height:100vh">
-            <h2 style="color:#3E8EFF">Authentication error</h2>
+            <h2 style="color:#8C1D18">Authentication error</h2>
             <p style="color:#8b949e">${e.message}</p>
             <p style="color:#6e7681;font-size:12px">${e.stack || ''}</p>
         </div>`;
@@ -182,9 +182,9 @@ function addUserMenuToHeader(clerk) {
         const item = document.createElement('button');
         item.className = 'tacit-signout-item cl-navbarButton';
         item.setAttribute('type', 'button');
-        item.style.cssText = 'display:flex;align-items:center;gap:8px;width:100%;padding:8px 12px;background:none;border:none;cursor:pointer;color:#bf4d28;font-size:14px;font-family:inherit;border-radius:6px;margin-top:auto;';
+        item.style.cssText = 'display:flex;align-items:center;gap:8px;width:100%;padding:8px 12px;background:none;border:none;cursor:pointer;color:#8C1D18;font-size:14px;font-family:inherit;border-radius:6px;margin-top:auto;';
         item.innerHTML = '<span style="font-size:16px">↩</span> Sign out';
-        item.addEventListener('mouseenter', () => item.style.background = 'rgba(191,77,40,0.08)');
+        item.addEventListener('mouseenter', () => item.style.background = 'rgba(140,29,24,0.08)');
         item.addEventListener('mouseleave', () => item.style.background = 'none');
         item.addEventListener('click', async () => {
             if (confirm('Sign out?')) await clerk.signOut();
@@ -798,7 +798,7 @@ function drawEdges(edges) {
         line.setAttribute('y1', sc.y);
         line.setAttribute('x2', tc.x);
         line.setAttribute('y2', tc.y);
-        line.setAttribute('stroke', '#3E8EFF');
+        line.setAttribute('stroke', '#E0674A');
         line.setAttribute('stroke-width', strokeWidth);
         line.setAttribute('stroke-opacity', opacity);
         line.setAttribute('stroke-dasharray', edge.auto_generated ? '6 4' : 'none');
@@ -1664,7 +1664,7 @@ async function openBillingPanel() {
     const usageSectionV2 = () => {
         const rows = Object.entries(status.usage || {}).map(([category, stats]) => {
             const barPct = Math.min(stats.pct, 100);
-            const barColor = stats.pct >= 100 ? '#e53e3e' : stats.pct >= 80 ? '#ed8936' : '#3E8EFF';
+            const barColor = stats.pct >= 100 ? '#e53e3e' : stats.pct >= 80 ? '#ed8936' : '#BC4128';
             return `
                 <div style="margin-bottom:12px;">
                     <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-secondary);margin-bottom:4px;">
@@ -1683,7 +1683,7 @@ async function openBillingPanel() {
 
     const usageSectionV1 = () => {
         const barPct = isUnlimited ? 0 : Math.min(status.pct_used, 100);
-        const barColor = status.pct_used >= 95 ? '#e53e3e' : status.pct_used >= 80 ? '#ed8936' : '#3E8EFF';
+        const barColor = status.pct_used >= 95 ? '#e53e3e' : status.pct_used >= 80 ? '#ed8936' : '#BC4128';
         return isUnlimited
             ? `<div style="color:var(--text-secondary);font-size:14px;">${status.tokens_used.toLocaleString()} used · unlimited</div>`
             : `<div style="color:var(--text);font-size:14px;margin-bottom:8px;">${status.tokens_used.toLocaleString()} / ${status.tokens_limit.toLocaleString()}</div>
@@ -1824,7 +1824,7 @@ async function mobileOpenProfile() {
             <p style="font-size:12px;color:var(--text-tertiary);margin-bottom:16px">Plan: ${planLabel} · ${Math.round(status.tokens_used/1000)}k / ${Math.round(status.tokens_limit/1000)}k tokens</p>
             <button class="mobile-add-option" id="mobileAccountBtn">👤 My Profile</button>
             ${billingButtons}
-            <button class="mobile-add-option" id="mobileSignOutBtn" style="color:#bf4d28;margin-top:8px">↩ Sign Out</button>
+            <button class="mobile-add-option" id="mobileSignOutBtn" style="color:#8C1D18;margin-top:8px">↩ Sign Out</button>
         </div>
     `;
     document.body.appendChild(modal);

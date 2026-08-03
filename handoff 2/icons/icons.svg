@@ -1,0 +1,97 @@
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+
+  <symbol id="tacit-canvas" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">
+    <path d="M3 4h18v16H3z"></path><path d="M7 8h6v5H7z"></path>
+  </symbol>
+  <symbol id="tacit-add" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">
+    <path d="M12 5v14"></path><path d="M5 12h14"></path>
+  </symbol>
+  <symbol id="tacit-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">
+    <path d="M3 5h18v12h-9l-5 4v-4H3z"></path>
+  </symbol>
+  <symbol id="tacit-you" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">
+    <circle cx="12" cy="8" r="3"></circle><path d="M5.5 20c0-3.3 2.9-5 6.5-5s6.5 1.7 6.5 5"></path>
+  </symbol>
+  <symbol id="tacit-ingest" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">
+    <path d="M12 3v10"></path><path d="M8 9l4 4 4-4"></path><path d="M4 17v4h16v-4"></path>
+  </symbol>
+  <symbol id="tacit-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">
+    <circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.5 15.5L21 21"></path>
+  </symbol>
+  <symbol id="tacit-reset" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">
+    <circle cx="12" cy="12" r="7"></circle><path d="M11 11h2v2h-2z"></path>
+  </symbol>
+  <symbol id="tacit-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">
+    <path d="M12 20V5"></path><path d="M6 11l6-6 6 6"></path>
+  </symbol>
+  <symbol id="tacit-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">
+    <path d="M6 6l12 12"></path><path d="M18 6L6 18"></path>
+  </symbol>
+
+  
+
+  <symbol id="tacit-account" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">
+    <circle cx="12" cy="8" r="3"></circle><path d="M5.5 20c0-3.3 2.9-5 6.5-5s6.5 1.7 6.5 5"></path>
+    <path d="M3 3h3M3 3v3M21 3h-3M21 3v3"></path>
+  </symbol>
+  <symbol id="tacit-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">
+    <circle cx="12" cy="12" r="3"></circle>
+    <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.5 5.5l2 2M16.5 16.5l2 2M18.5 5.5l-2 2M7.5 16.5l-2 2"></path>
+  </symbol>
+  <symbol id="tacit-sign-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">
+    <path d="M14 4H5v16h9"></path><path d="M11 12h10M17 8l4 4-4 4"></path>
+  </symbol>
+  <symbol id="tacit-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">
+    <circle cx="8" cy="12" r="4"></circle><path d="M12 12h9M18 12v4"></path>
+  </symbol>
+  <symbol id="tacit-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">
+    <path d="M12 3l8 3v6c0 4.5-3.4 7.8-8 9-4.6-1.2-8-4.5-8-9V6l8-3z"></path><path d="M9 12l2 2 4-4"></path>
+  </symbol>
+  <symbol id="tacit-extension" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">
+    <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4z"></path><path d="M13 13h7v7h-7z"></path>
+  </symbol>
+  <symbol id="tacit-mobile" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">
+    <path d="M7 2h10v20H7z"></path><path d="M10 19h4"></path>
+  </symbol>
+
+  
+
+  <symbol id="tacit-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">
+    <path d="M10 14L4 20"></path><path d="M14 10L20 4"></path><path d="M9 5h5v5"></path><path d="M15 19h-5v-5"></path>
+  </symbol>
+  <symbol id="tacit-tag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">
+    <path d="M3 11V3h8l10 10-8 8L3 11z"></path><path d="M7 7h.01"></path>
+  </symbol>
+  <symbol id="tacit-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">
+    <path d="M4 4h12v12H4z"></path><path d="M8 20h12V8"></path>
+  </symbol>
+  <symbol id="tacit-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">
+    <path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"></path><path d="M10 11v6M14 11v6"></path>
+  </symbol>
+  <symbol id="tacit-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">
+    <path d="M4 10V4h6M20 14v6h-6"></path><path d="M4 4l6 6M20 20l-6-6"></path>
+  </symbol>
+  <symbol id="tacit-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">
+    <path d="M12 3v12"></path><path d="M8 7l4-4 4 4"></path><path d="M4 15v6h16v-6"></path>
+  </symbol>
+  <symbol id="tacit-thread" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">
+    <circle cx="6" cy="6" r="2.5"></circle><circle cx="18" cy="18" r="2.5"></circle><path d="M8 8l8 8"></path>
+  </symbol>
+
+  
+
+  <symbol id="tacit-video" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">
+    <path d="M3 5h18v14H3z"></path><path d="M10 9l5 3-5 3V9z"></path>
+  </symbol>
+  <symbol id="tacit-article" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">
+    <path d="M4 3h16v18H4z"></path><path d="M8 8h8M8 12h8M8 16h5"></path>
+  </symbol>
+  <symbol id="tacit-social" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">
+    <circle cx="8" cy="8" r="3"></circle><circle cx="17" cy="16" r="3"></circle><path d="M10.5 10.5l4 4"></path>
+  </symbol>
+  <symbol id="tacit-pdf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">
+    <path d="M6 3h8l4 4v14H6V3z"></path><path d="M14 3v4h4"></path><path d="M9 13h6M9 16h4"></path>
+  </symbol>
+
+</svg>

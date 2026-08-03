@@ -1,0 +1,64 @@
+/* TACIT — CLAY theme for the auth pages.
+   Replaces the inline <style> block in frontend/static/sign-in.html and
+   frontend/static/sign-up.html (everything between <style> and </style>).
+   Structure, sizes and spacing are unchanged — colors only. */
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+::selection { background: #BC4128; color: #FDF4EE; }
+
+body {
+    background-color: #F5EEEA;
+    background-image:
+        linear-gradient(rgba(31,26,27,0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(31,26,27,0.045) 1px, transparent 1px);
+    background-size: 44px 44px;
+    font-family: 'Hanken Grotesk', system-ui, sans-serif;
+    color: #2E2627;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 24px;
+    position: relative;
+    overflow: hidden;
+}
+
+/* decorative wash */
+body::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, transparent 60%, rgba(188,65,40,0.07) 100%);
+    pointer-events: none;
+}
+
+/* top-left brand lockup */
+.brand {
+    position: absolute;
+    top: 28px;
+    left: 34px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+}
+.brand-name {
+    font-family: 'Newsreader', serif;
+    font-weight: 500;
+    font-size: 19px;
+    letter-spacing: 0.22em;
+    padding-left: 0.22em;
+    color: #1F1A1B;
+}
+
+/* Clerk mount container */
+#clerk-sign-in,
+#clerk-sign-up {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 430px;
+}
+
+/* The inline mark in the lockup: change stroke="#C26C33" to stroke="#BC4128" */

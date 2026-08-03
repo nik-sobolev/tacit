@@ -1,0 +1,108 @@
+/* ==========================================================================
+   TACIT — My Profile, CLAY
+   The parts of the profile surface that are OURS, not Clerk's:
+   the avatar trigger in the app header, and the two setup buttons we inject
+   into Clerk's UserProfile modal (iOS Shortcut, Browser Extension).
+
+   Clerk's own internals are themed by clay/clerk-appearance-clay.js.
+   Load after tacit-clay.css:
+     <link rel="stylesheet" href="/static/profile-modal-clay.css">
+   ========================================================================== */
+
+/* --- Avatar trigger in the app header -------------------------------- */
+/* was border-radius: 50% — nothing else in the system is round */
+.user-avatar-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 3px;
+    background: transparent;
+    color: var(--tacit-muted, #6B5F60);
+    border: 1px solid transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 150ms cubic-bezier(0.4,0,0.2,1),
+                background-color 150ms cubic-bezier(0.4,0,0.2,1),
+                border-color 150ms cubic-bezier(0.4,0,0.2,1);
+}
+.user-avatar-btn:hover {
+    background: #E6DAD3;
+    color: #A5341F;
+    border-color: rgba(31,26,27,0.18);
+}
+.user-avatar-btn:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(188,65,40,0.35);
+}
+.user-avatar-btn .tacit-icon { width: 18px; height: 18px; }
+
+/* --- Our buttons injected into Clerk's UserProfile ------------------- */
+/* Clerk renders its own portal at a very high z-index; these live inside
+   it, so they inherit its stacking context — only the launched modals
+   need the z-index bump that styles.css already handles. */
+.tacit-profile-setup {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 4px;
+}
+.tacit-profile-setup-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    background: #F0E8E3;
+    border: 1px solid rgba(31,26,27,0.14);
+    border-radius: 3px;
+    color: #2E2627;
+    font-family: "Hanken Grotesk", system-ui, sans-serif;
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 150ms cubic-bezier(0.4,0,0.2,1),
+                border-color 150ms cubic-bezier(0.4,0,0.2,1);
+}
+.tacit-profile-setup-btn:hover {
+    background: #E6DAD3;
+    border-color: rgba(31,26,27,0.28);
+}
+.tacit-profile-setup-btn .tacit-icon {
+    width: 16px;
+    height: 16px;
+    color: #A5341F;
+}
+.tacit-profile-setup-btn .label { flex: 1; }
+.tacit-profile-setup-btn .hint {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #6B5F60;
+}
+
+/* Markup:
+   <div class="tacit-profile-setup">
+     <button class="tacit-profile-setup-btn" type="button">
+       <svg class="tacit-icon" aria-hidden="true"><use href="/static/icons.svg#tacit-mobile"></use></svg>
+       <span class="label">iOS Shortcut</span>
+       <span class="hint">setup</span>
+     </button>
+     <button class="tacit-profile-setup-btn" type="button">
+       <svg class="tacit-icon" aria-hidden="true"><use href="/static/icons.svg#tacit-extension"></use></svg>
+       <span class="label">Browser extension</span>
+       <span class="hint">setup</span>
+     </button>
+   </div>
+*/
+
+/* --- Sign-out row, if rendered outside Clerk ------------------------- */
+.tacit-signout-btn { color: #8C1D18; }
+.tacit-signout-btn .tacit-icon { color: currentColor; }
+
+/* --- Mobile: the You tab and the sheet it opens ---------------------- */
+@media (max-width: 768px) {
+    .mobile-tab-icon { width: 20px; height: 20px; line-height: 1; }
+    .tacit-profile-setup-btn { min-height: 48px; }
+}

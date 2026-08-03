@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tacit — Shared Canvas</title>
     <link rel="stylesheet" href="/static/styles.css?v=9">
+    <link rel="stylesheet" href="/static/tacit-clay.css">
+    <link rel="stylesheet" href="/static/profile-modal-clay.css">
     <style>
         /* Read-only overrides */
         .canvas-card { cursor: default !important; }
@@ -259,7 +261,7 @@
             const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
             line.setAttribute('x1', sx); line.setAttribute('y1', sy);
             line.setAttribute('x2', tx); line.setAttribute('y2', ty);
-            line.setAttribute('stroke', 'rgba(62,142,255,0.2)');
+            line.setAttribute('stroke', 'rgba(224,103,74,0.2)');
             line.setAttribute('stroke-width', '1.5');
             line.setAttribute('stroke-dasharray', '4 4');
             edgesSVG.appendChild(line);
