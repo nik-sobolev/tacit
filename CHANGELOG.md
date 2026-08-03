@@ -2,6 +2,22 @@
 
 All notable changes to Tacit are documented here.
 
+## [1.2.1.0] - 2026-08-03
+
+### Fixed
+- **Clay palette migration, Pass 2** — the icon system promised in 1.2.0.0.
+  Every emoji/symbol icon (header toolbar, mobile tab bar, delete/close
+  buttons, the profile menu) is now a monoline SVG icon matching the rest of
+  the Clay theme, instead of platform emoji rendering in its own colors next
+  to the new palette.
+- Mobile "Sign Out" text was unreadable — dark red on a dark red button.
+  It now matches "My Profile" above it.
+- Opening "My Profile" from inside the app showed Clerk's old dark theme
+  (illegible dark text on a dark background) instead of the current
+  light Clay theme.
+- Icon-only close/clear buttons regained proper screen-reader labels, and
+  the "My Profile"/"Sign Out" buttons no longer wrap onto two lines.
+
 ## [1.2.0.0] - 2026-08-03
 
 ### Changed
