@@ -594,7 +594,7 @@ def build_transcript_html(data: dict, canonical_url: str, md_url: str) -> str:
 {jsonld_html}
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&family=Hanken+Grotesk:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-:root{{--primary:#C26C33;--bg:#15171C;--surface:#13151A;--text:#ECE6D6;--text-secondary:#C7C2B2;--border:rgba(236,230,214,0.12);}}
+:root{{--primary:#3E8EFF;--bg:#05070E;--surface:#080B14;--text:#DCE6F5;--text-secondary:#B4C2D8;--border:rgba(191,220,255,0.12);}}
 *{{box-sizing:border-box;}}
 body{{margin:0;background:var(--bg);color:var(--text);font-family:'Hanken Grotesk',sans-serif;line-height:1.6;}}
 .tc-wrap{{max-width:720px;margin:0 auto;padding:32px 20px 80px;}}

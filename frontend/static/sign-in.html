@@ -12,15 +12,15 @@
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         html, body { height: 100%; }
-        ::selection { background: #C26C33; color: #15171C; }
+        ::selection { background: #3E8EFF; color: #05070E; }
         body {
-            background-color: #15171C;
+            background-color: #05070E;
             background-image:
-                linear-gradient(rgba(236,230,214,0.035) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(236,230,214,0.035) 1px, transparent 1px);
+                linear-gradient(rgba(191,220,255,0.035) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(191,220,255,0.035) 1px, transparent 1px);
             background-size: 44px 44px;
             font-family: 'Hanken Grotesk', system-ui, sans-serif;
-            color: #ECE6D6;
+            color: #DCE6F5;
             min-height: 100vh;
             display: flex;
             align-items: center;
@@ -36,7 +36,7 @@
             position: absolute;
             inset: 0;
             background:
-                linear-gradient(135deg, transparent 60%, rgba(194,108,51,0.06) 100%);
+                linear-gradient(135deg, transparent 60%, rgba(62,142,255,0.06) 100%);
             pointer-events: none;
         }
 
@@ -56,7 +56,7 @@
             font-size: 19px;
             letter-spacing: 0.22em;
             padding-left: 0.22em;
-            color: #ECE6D6;
+            color: #DCE6F5;
         }
 
         /* Clerk mount container */
@@ -71,7 +71,7 @@
 <body>
     <a href="/" class="brand">
         <svg width="28" height="28" viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <path d="M3 33 V3 H31 V31 H11 V11 H23 V23 H17.5" stroke="#C26C33" stroke-width="2.6" stroke-linecap="square"/>
+            <path d="M3 33 V3 H31 V31 H11 V11 H23 V23 H17.5" stroke="#3E8EFF" stroke-width="2.6" stroke-linecap="square"/>
         </svg>
         <span class="brand-name">TACIT</span>
     </a>
@@ -81,14 +81,14 @@
     <script>
     const tacitAppearance = {
         variables: {
-            colorPrimary: '#C26C33',
-            colorBackground: '#191C24',
-            colorText: '#ECE6D6',
-            colorTextSecondary: '#A8A395',
-            colorInputBackground: '#13151A',
-            colorInputText: '#ECE6D6',
-            colorDanger: '#A8442C',
-            colorSuccess: '#43707A',
+            colorPrimary: '#3E8EFF',
+            colorBackground: '#0A0F1C',
+            colorText: '#DCE6F5',
+            colorTextSecondary: '#8C9AB2',
+            colorInputBackground: '#080B14',
+            colorInputText: '#DCE6F5',
+            colorDanger: '#C4643C',
+            colorSuccess: '#34C6D8',
             borderRadius: '3px',
             fontFamily: '"Hanken Grotesk", system-ui, sans-serif',
             fontFamilyButtons: '"IBM Plex Mono", ui-monospace, monospace',
@@ -96,29 +96,29 @@
         elements: {
             rootBox: { width: '100%' },
             card: {
-                backgroundColor: '#191C24',
-                border: '1px solid rgba(236,230,214,0.13)',
+                backgroundColor: '#0A0F1C',
+                border: '1px solid rgba(191,220,255,0.13)',
                 borderRadius: '8px',
                 boxShadow: '0 30px 70px rgba(0,0,0,0.55)',
             },
             headerTitle: {
                 fontFamily: '"Newsreader", Georgia, serif',
                 fontWeight: '500',
-                color: '#F2ECDD',
+                color: '#EEF4FF',
                 fontSize: '27px',
             },
-            headerSubtitle: { color: '#A8A395' },
+            headerSubtitle: { color: '#8C9AB2' },
             socialButtonsBlockButton: {
                 backgroundColor: 'transparent',
-                border: '1px solid rgba(236,230,214,0.18)',
-                color: '#ECE6D6',
+                border: '1px solid rgba(191,220,255,0.18)',
+                color: '#DCE6F5',
             },
-            dividerLine: { backgroundColor: 'rgba(236,230,214,0.12)' },
+            dividerLine: { backgroundColor: 'rgba(191,220,255,0.12)' },
             dividerText: {
                 fontFamily: '"IBM Plex Mono", monospace',
                 textTransform: 'uppercase',
                 letterSpacing: '0.1em',
-                color: '#857F70',
+                color: '#6A7689',
                 fontSize: '11px',
             },
             formFieldLabel: {
@@ -129,20 +129,20 @@
                 color: '#B7B2A2',
             },
             formFieldInput: {
-                backgroundColor: '#13151A',
-                border: '1px solid rgba(236,230,214,0.16)',
-                color: '#ECE6D6',
+                backgroundColor: '#080B14',
+                border: '1px solid rgba(191,220,255,0.16)',
+                color: '#DCE6F5',
             },
             formButtonPrimary: {
-                backgroundColor: '#C26C33',
-                color: '#15171C',
+                backgroundColor: '#3E8EFF',
+                color: '#05070E',
                 fontFamily: '"IBM Plex Mono", monospace',
                 letterSpacing: '0.03em',
                 border: 'none',
             },
-            footer: { backgroundColor: '#191C24' },
-            footerActionText: { color: '#A8A395' },
-            footerActionLink: { color: '#C26C33', fontWeight: '600' },
+            footer: { backgroundColor: '#0A0F1C' },
+            footerActionText: { color: '#8C9AB2' },
+            footerActionLink: { color: '#3E8EFF', fontWeight: '600' },
         },
         layout: {
             socialButtonsPlacement: 'top',

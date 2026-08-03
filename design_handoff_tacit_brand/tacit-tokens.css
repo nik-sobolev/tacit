@@ -1,0 +1,110 @@
+/* ==========================================================================
+   TACIT — Design Tokens
+   Drop into your global stylesheet (or map into your theme / Tailwind config).
+   ========================================================================== */
+
+/* 1. FONTS — load once in <head> -----------------------------------------
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+------------------------------------------------------------------------- */
+
+:root {
+  /* --- Surfaces / ink (near-black space ground) --- */
+  --tacit-ink:        #05070E;  /* primary page background */
+  --tacit-ink-2:      #080B14;  /* recessed / panel background */
+  --tacit-navy:       #0C1B38;  /* "canvas" ground, hero/CTA */
+  --tacit-navy-hi:    #123059;  /* top of navy gradient */
+  --tacit-auth-bg:    #0A0F1C;  /* auth card ground (Clerk surface) */
+
+  /* --- Brand accent: signal blue is the ONLY primary action color --- */
+  --tacit-blue:        #3E8EFF;  /* CTAs, mark, links, focus */
+  --tacit-blue-bright: #6BAEFF;  /* hover / active */
+  --tacit-blue-glow:   #BFDCFF;  /* glow, active thread highlight, on-dark emphasis */
+  --tacit-blue-deep:   #1B4FB8;  /* pressed, borders on blue surfaces */
+
+  /* --- Secondary accents (seasoning + source signals; never buttons) --- */
+  --tacit-cyan:   #34C6D8;
+  --tacit-indigo: #5B6BE0;
+  --tacit-steel:  #4A6EA0;
+  --tacit-ember:  #C4643C;  /* the single warm note left in the system */
+
+  /* --- Type on dark (cool white ramp) --- */
+  --tacit-cream-hi:   #EEF4FF;  /* headlines  (role kept, value cooled) */
+  --tacit-cream:      #DCE6F5;  /* default text; card paper */
+  --tacit-cream-dim:  #B4C2D8;  /* lead / body */
+  --tacit-muted:      #8C9AB2;  /* secondary body */
+  --tacit-faint:      #6A7689;  /* mono labels, metadata */
+
+  /* --- Lines / texture (cool-white base, same opacities) --- */
+  --tacit-hairline:    rgba(191,220,255,0.12);
+  --tacit-hairline-hi: rgba(191,220,255,0.24);
+  --tacit-hairline-2:  rgba(191,220,255,0.16);
+  --tacit-grid-line:   rgba(191,220,255,0.035);
+  --tacit-thread:      rgba(191,220,255,0.30);
+  --tacit-thread-active: var(--tacit-blue);
+
+  /* --- Content-card paper (ice white) + on-paper text --- */
+  --tacit-paper:        #EEF4FF;
+  --tacit-paper-text:   #05070E;
+  --tacit-paper-meta:   #3A4761;
+  --tacit-paper-border: rgba(5,7,14,0.18);
+
+  /* --- Semantic aliases --- */
+  --bg-page:        var(--tacit-ink);
+  --bg-recessed:    var(--tacit-ink-2);
+  --surface-canvas: var(--tacit-navy);
+  --surface-card:   var(--tacit-ink-2);
+  --text-heading:   var(--tacit-cream-hi);
+  --text-body:      var(--tacit-cream);
+  --text-lead:      var(--tacit-cream-dim);
+  --text-secondary: var(--tacit-muted);
+  --text-meta:      var(--tacit-faint);
+  --accent:         var(--tacit-blue);
+  --accent-hover:   var(--tacit-blue-bright);
+  --on-accent:      #04070E;  /* text/icons on a blue fill */
+  --border:         var(--tacit-hairline);
+
+  /* --- Source-type accents --- */
+  --tacit-src-video:   #E0704A;  /* video   — on dark */
+  --tacit-src-article: #34C6D8;  /* article — on dark */
+  --tacit-src-social:  #8FB4FF;  /* social  — on dark */
+  --tacit-src-video-on-paper:   #A83A16;
+  --tacit-src-article-on-paper: #0B6E7C;
+  --tacit-src-social-on-paper:  #0B4FA8;
+
+  /* --- Back-compat: old copper token names now resolve to blue.
+         Delete these once no source references them. --- */
+  --tacit-copper:        var(--tacit-blue);
+  --tacit-copper-bright: var(--tacit-blue-bright);
+  --tacit-teal:          var(--tacit-cyan);
+  --tacit-brick:         var(--tacit-ember);
+  --tacit-olive:         var(--tacit-steel);
+  --tacit-slate-blue:    #8FB4FF;
+
+  /* --- Type families --- */
+  --tacit-font-display: 'Newsreader', Georgia, 'Times New Roman', serif; /* headings + wordmark */
+  --tacit-font-mono:    'IBM Plex Mono', ui-monospace, monospace;        /* labels, nav, buttons, meta */
+  --tacit-font-body:    'Hanken Grotesk', system-ui, sans-serif;         /* paragraphs, UI text */
+
+  /* --- Radius (sharp/technical) --- */
+  --tacit-radius-sm: 2px;   /* buttons, chips */
+  --tacit-radius-md: 5px;   /* cards */
+  --tacit-radius-lg: 6px;   /* large panels */
+
+  /* --- Shadows --- */
+  --tacit-shadow-card:     0 14px 30px rgba(0,0,0,0.40);
+  --tacit-shadow-elevated: 0 22px 48px rgba(0,0,0,0.55);
+}
+
+/* --- Canvas grid texture (apply to page or panel backgrounds) --- */
+.tacit-grid {
+  background-color: var(--tacit-ink);
+  background-image:
+    linear-gradient(var(--tacit-grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--tacit-grid-line) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+/* --- Selection --- */
+::selection { background: var(--tacit-blue); color: var(--on-accent); }

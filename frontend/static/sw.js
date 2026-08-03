@@ -3,7 +3,7 @@
 // A fixed cache name here previously meant a bad cached app.js could persist
 // forever, surviving hard refreshes and cache/cookie clears (Cache Storage is
 // separate from both).
-const CACHE = 'tacit-v2';
+const CACHE = 'tacit-v3';
 
 self.addEventListener('install', e => {
     self.skipWaiting();

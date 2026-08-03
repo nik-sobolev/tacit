@@ -3,32 +3,44 @@
 html, body { height: 100%; overflow: hidden; }
 
 :root {
-    /* === Tacit brand tokens === */
-    --tacit-ink:           #15171C;
-    --tacit-ink-2:         #13151A;
-    --tacit-navy:          #1A2440;
-    --tacit-navy-hi:       #1B2748;
-    --tacit-copper:        #C26C33;
-    --tacit-copper-bright: #D17B3E;
-    --tacit-teal:          #43707A;
-    --tacit-brick:         #A8442C;
-    --tacit-olive:         #7C7A3F;
-    --tacit-slate-blue:    #7D96C8;
-    --tacit-cream-hi:      #F2ECDD;
-    --tacit-cream:         #ECE6D6;
-    --tacit-cream-dim:     #C7C2B2;
-    --tacit-muted:         #A8A395;
-    --tacit-faint:         #857F70;
-    --tacit-hairline:      rgba(236,230,214,0.12);
-    --tacit-grid-line:     rgba(236,230,214,0.035);
-    --tacit-thread:        rgba(236,230,214,0.30);
+    /* === Tacit brand tokens (Deep Field) === */
+    --tacit-ink:           #05070E;
+    --tacit-ink-2:         #080B14;
+    --tacit-navy:          #0C1B38;
+    --tacit-navy-hi:       #123059;
+    --tacit-auth-bg:       #0A0F1C;
+    --tacit-blue:          #3E8EFF;
+    --tacit-blue-bright:   #6BAEFF;
+    --tacit-blue-glow:     #BFDCFF;
+    --tacit-blue-deep:     #1B4FB8;
+    --tacit-cyan:          #34C6D8;
+    --tacit-indigo:        #5B6BE0;
+    --tacit-steel:         #4A6EA0;
+    --tacit-ember:         #C4643C;
+    --tacit-cream-hi:      #EEF4FF;
+    --tacit-cream:         #DCE6F5;
+    --tacit-cream-dim:     #B4C2D8;
+    --tacit-muted:         #8C9AB2;
+    --tacit-faint:         #6A7689;
+    --tacit-hairline:      rgba(191,220,255,0.12);
+    --tacit-grid-line:     rgba(191,220,255,0.035);
+    --tacit-thread:        rgba(191,220,255,0.30);
     --tacit-shadow-card:     0 14px 30px rgba(0,0,0,0.40);
     --tacit-shadow-elevated: 0 22px 48px rgba(0,0,0,0.55);
 
+    /* --- Back-compat: old copper token names now resolve to blue.
+           Delete these once no source references them. --- */
+    --tacit-copper:        var(--tacit-blue);
+    --tacit-copper-bright: var(--tacit-blue-bright);
+    --tacit-teal:          var(--tacit-cyan);
+    --tacit-brick:         var(--tacit-ember);
+    --tacit-olive:         var(--tacit-steel);
+    --tacit-slate-blue:    #8FB4FF;
+
     /* === App vars mapped to Tacit tokens === */
-    --primary:        var(--tacit-copper);
-    --primary-dark:   #A85A28;
-    --primary-light:  var(--tacit-copper-bright);
+    --primary:        var(--tacit-blue);
+    --primary-dark:   var(--tacit-blue-deep);
+    --primary-light:  var(--tacit-blue-bright);
     --accent:         var(--tacit-cream-dim);
     --bg:             var(--tacit-ink);
     --bg-elevated:    var(--tacit-ink-2);
@@ -38,7 +50,7 @@ html, body { height: 100%; overflow: hidden; }
     --text-secondary: var(--tacit-cream-dim);
     --text-tertiary:  var(--tacit-muted);
     --border:         var(--tacit-hairline);
-    --border-subtle:  rgba(236,230,214,0.07);
+    --border-subtle:  rgba(191,220,255,0.07);
     --shadow:         var(--tacit-shadow-card);
     --shadow-lg:      var(--tacit-shadow-elevated);
     --font-display:   'Newsreader', Georgia, 'Times New Roman', serif;
@@ -47,7 +59,7 @@ html, body { height: 100%; overflow: hidden; }
     --header-h: 52px;
 }
 
-::selection { background: var(--tacit-copper); color: var(--tacit-ink); }
+::selection { background: var(--tacit-blue); color: #04070E; }
 
 body {
     font-family: var(--font-body);
@@ -76,7 +88,7 @@ body {
 
 .app-header {
     height: var(--header-h);
-    background: rgba(21,23,28,0.82);
+    background: rgba(5,7,14,0.82);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--border);
@@ -182,7 +194,7 @@ body {
     display: flex;
     align-items: center;
     gap: 2px;
-    background: rgba(236,230,214,0.04);
+    background: rgba(191,220,255,0.04);
     border: 1px solid var(--tacit-hairline);
     border-radius: 10px;
     padding: 3px;
@@ -249,7 +261,7 @@ body {
 .icon-btn:hover {
     background: var(--tacit-navy);
     color: var(--tacit-cream);
-    border-color: rgba(236,230,214,0.24);
+    border-color: rgba(191,220,255,0.24);
 }
 
 #toggleCategoryBtn { width: auto; padding: 0 10px; font-size: 12px; font-weight: 500; }
@@ -272,7 +284,7 @@ body {
     font-size: 11px;
     color: var(--tacit-muted);
     padding: 4px 10px;
-    background: rgba(236,230,214,0.04);
+    background: rgba(191,220,255,0.04);
     border: 1px solid var(--tacit-hairline);
     border-radius: 999px;
     white-space: nowrap;
@@ -280,7 +292,7 @@ body {
     transition: border-color 0.15s, color 0.15s;
 }
 .usage-meter:hover {
-    border-color: rgba(236,230,214,0.24);
+    border-color: rgba(191,220,255,0.24);
     color: var(--tacit-cream-dim);
 }
 
@@ -361,7 +373,7 @@ body {
     transition: background 0.1s, border-left-color 0.1s;
 }
 .category-item:hover { background: var(--surface-hover); }
-.category-item.active { background: rgba(192,86,33,0.07); border-left-color: var(--primary); }
+.category-item.active { background: rgba(62,142,255,0.07); border-left-color: var(--primary); }
 
 .category-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 .category-name { flex: 1; font-size: 13px; color: var(--text); font-weight: 400; }
@@ -390,15 +402,15 @@ body {
                 transform 1.4s cubic-bezier(0.68, -0.55, 0.27, 1.55) !important;
 }
 .canvas-card.dimmed { opacity: 0.15; filter: grayscale(0.8); pointer-events: none; }
-.canvas-card.highlighted { box-shadow: 0 0 12px rgba(192, 86, 33, 0.3); }
+.canvas-card.highlighted { box-shadow: 0 0 12px rgba(62,142,255, 0.3); }
 .canvas-card.card-duplicate {
     border-color: #e6a817 !important;
     box-shadow: 0 0 0 1px rgba(230, 168, 23, 0.3) !important;
 }
 
 @keyframes highlightPulse {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(192, 86, 33, 0.6); }
-    50%       { box-shadow: 0 0 0 10px rgba(192, 86, 33, 0); }
+    0%, 100% { box-shadow: 0 0 0 0 rgba(62,142,255, 0.6); }
+    50%       { box-shadow: 0 0 0 10px rgba(62,142,255, 0); }
 }
 .card-highlight-pulse { animation: highlightPulse 0.5s ease-out 2; }
 
@@ -498,7 +510,7 @@ body {
 }
 .chat-hdr-btn:hover { background: var(--tacit-navy); color: var(--tacit-cream); }
 .chat-hdr-btn--primary { color: var(--tacit-copper); }
-.chat-hdr-btn--primary:hover { background: rgba(194,108,51,0.1); color: var(--tacit-copper-bright); }
+.chat-hdr-btn--primary:hover { background: rgba(62,142,255,0.1); color: var(--tacit-copper-bright); }
 .chat-hdr-btn--back { padding-left: 2px; }
 
 /* --- Chat view --- */
@@ -571,9 +583,9 @@ body {
 .person-rel {
     display: inline-block;
     font-size: 11px;
-    background: rgba(192,86,33,0.12);
+    background: rgba(62,142,255,0.12);
     color: var(--primary-light);
-    border: 1px solid rgba(192,86,33,0.25);
+    border: 1px solid rgba(62,142,255,0.25);
     border-radius: 4px;
     padding: 2px 7px;
     margin-bottom: 8px;
@@ -663,8 +675,8 @@ body {
 .note-card-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .note-card-tag {
     font-size: 10px; padding: 2px 7px;
-    background: rgba(192,86,33,0.15); color: var(--primary-light);
-    border-radius: 10px; border: 1px solid rgba(192,86,33,0.25);
+    background: rgba(62,142,255,0.15); color: var(--primary-light);
+    border-radius: 10px; border: 1px solid rgba(62,142,255,0.25);
 }
 
 .notes-loading, .notes-empty {
@@ -702,7 +714,7 @@ body {
 }
 .history-item:hover { background: var(--surface-hover); }
 .history-item.active {
-    background: rgba(192,86,33,0.07);
+    background: rgba(62,142,255,0.07);
     border-left-color: var(--primary);
 }
 .history-item-title {
@@ -790,7 +802,7 @@ body {
     color: var(--tacit-cream);
     align-self: flex-start;
     border-bottom-left-radius: 2px;
-    border: 1px solid rgba(194,108,51,0.3);
+    border: 1px solid rgba(62,142,255,0.3);
 }
 
 .message.assistant .message-bubble p { margin: 0 0 6px; }
@@ -800,7 +812,7 @@ body {
     color: var(--tacit-copper-bright);
     text-decoration: underline;
     text-underline-offset: 2px;
-    text-decoration-color: rgba(194,108,51,0.4);
+    text-decoration-color: rgba(62,142,255,0.4);
 }
 .message.assistant .message-bubble a:hover {
     color: var(--tacit-cream);
@@ -931,7 +943,7 @@ body {
     position: absolute;
     width: 260px;
     background: var(--tacit-cream);
-    border: 1px solid rgba(21,23,28,0.15);
+    border: 1px solid rgba(5,7,14,0.15);
     border-radius: 3px;
     cursor: grab;
     user-select: none;
@@ -1062,12 +1074,12 @@ body {
     background: transparent;
     color: #5a5648;
     border-radius: 2px;
-    border: 1px solid rgba(21,23,28,0.18);
+    border: 1px solid rgba(5,7,14,0.18);
 }
 
 .card-footer {
     padding: 5px 10px 8px;
-    border-top: 1px solid rgba(21,23,28,0.10);
+    border-top: 1px solid rgba(5,7,14,0.10);
 }
 
 .card-url {
@@ -1210,7 +1222,7 @@ body {
 }
 
 .empty-action-btn:hover {
-    border-color: rgba(236,230,214,0.3);
+    border-color: rgba(191,220,255,0.3);
     color: var(--tacit-cream);
 }
 
@@ -1227,7 +1239,7 @@ body {
 
 .empty-action-btn.ghost {
     background: transparent;
-    border-bottom: 1px solid rgba(236,230,214,0.3);
+    border-bottom: 1px solid rgba(191,220,255,0.3);
     border-top: none;
     border-left: none;
     border-right: none;
@@ -1238,7 +1250,7 @@ body {
 
 .empty-action-btn.ghost:hover {
     color: var(--tacit-cream);
-    border-bottom-color: rgba(236,230,214,0.6);
+    border-bottom-color: rgba(191,220,255,0.6);
 }
 
 /* ==================== CANVAS LOADER ==================== */
@@ -1320,10 +1332,10 @@ body {
     stroke-dasharray: 340;
     animation: tc-thread cubic-bezier(.4,0,.2,1) both;
 }
-.tc-thread-cream-a { stroke: rgba(236,230,214,0.13); stroke-width: 1; animation-duration: 2.6s; animation-delay: .3s; }
-.tc-thread-cream-b { stroke: rgba(236,230,214,0.13); stroke-width: 1; animation-duration: 2.6s; animation-delay: .6s; }
-.tc-thread-copper  { stroke: rgba(194,108,51,0.30); stroke-width: 1.4; animation-duration: 2.8s; animation-delay: 1s; }
-.tc-thread-cream-c { stroke: rgba(236,230,214,0.10); stroke-width: 1; animation-duration: 3s; animation-delay: 1.3s; }
+.tc-thread-cream-a { stroke: rgba(191,220,255,0.13); stroke-width: 1; animation-duration: 2.6s; animation-delay: .3s; }
+.tc-thread-cream-b { stroke: rgba(191,220,255,0.13); stroke-width: 1; animation-duration: 2.6s; animation-delay: .6s; }
+.tc-thread-copper  { stroke: rgba(62,142,255,0.30); stroke-width: 1.4; animation-duration: 2.8s; animation-delay: 1s; }
+.tc-thread-cream-c { stroke: rgba(191,220,255,0.10); stroke-width: 1; animation-duration: 3s; animation-delay: 1.3s; }
 
 .tc-ghost-card {
     position: absolute;
@@ -1360,7 +1372,7 @@ body {
 .canvas-loader-glow {
     position: absolute;
     inset: -40%;
-    background: radial-gradient(circle, rgba(194,108,51,0.28), transparent 68%);
+    background: radial-gradient(circle, rgba(62,142,255,0.28), transparent 68%);
     animation: tc-glow 2.8s ease-in-out infinite;
 }
 
@@ -1434,7 +1446,7 @@ body {
 .canvas-loader-track {
     position: relative;
     height: 3px;
-    background: rgba(236,230,214,0.12);
+    background: rgba(191,220,255,0.12);
     border-radius: 2px;
     overflow: hidden;
 }
@@ -1796,7 +1808,7 @@ body {
 .detail-action-btn:hover {
     border-color: var(--primary);
     color: var(--primary);
-    background: rgba(194, 108, 51, 0.06);
+    background: rgba(62,142,255, 0.06);
 }
 
 .share-popover {
@@ -1828,7 +1840,7 @@ body {
     width: 100%;
 }
 .share-popover-item:hover {
-    background: rgba(194, 108, 51, 0.08);
+    background: rgba(62,142,255, 0.08);
     color: var(--primary);
 }
 .share-popover-icon {
