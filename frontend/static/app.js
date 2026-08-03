@@ -47,40 +47,165 @@ async function initAuth() {
             await new Promise(r => setTimeout(r, 100));
         }
         if (!window.Clerk) throw new Error('Clerk JS failed to load from clerk.trytacit.app');
-        // Read colors from styles.css's :root rather than hardcoding hex here --
-        // this used to duplicate clerk-appearance.ts/sign-in.html/sign-up.html's
-        // literal values by hand, which is exactly how they drifted out of sync
-        // during the copper->blue "Deep Field" migration.
-        const cssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        // Clay theme values -- kept in sync with sign-in.html/sign-up.html's
+        // tacitAppearance object and handoff 2/clay/clerk-appearance-clay.js.
+        // Literal hex here (not cssVar()) because --tacit-blue/--tacit-auth-bg/
+        // --tacit-ember were never redefined by tacit-clay.css -- reading them
+        // is what produced a dark-navy card with invisible dark-on-dark text.
         await window.Clerk.load({
             signInUrl: '/sign-in',
             signUpUrl: '/sign-up',
             afterSignOutUrl: '/sign-in',
             appearance: {
                 variables: {
-                    colorPrimary: cssVar('--tacit-blue'),
-                    colorBackground: cssVar('--tacit-auth-bg'),
-                    colorText: cssVar('--tacit-cream'),
-                    colorTextSecondary: cssVar('--tacit-muted'),
-                    colorInputBackground: cssVar('--tacit-ink-2'),
-                    colorInputText: cssVar('--tacit-cream'),
-                    colorDanger: cssVar('--tacit-ember'),
-                    colorSuccess: cssVar('--tacit-cyan'),
+                    colorPrimary: '#BC4128',
+                    colorBackground: '#FAF3E8',
+                    colorText: '#1F1A1B',
+                    colorTextSecondary: '#6B5F60',
+                    colorInputBackground: '#F0E8E3',
+                    colorInputText: '#2E2627',
+                    colorDanger: '#8C1D18',
+                    colorSuccess: '#2E7D32',
                     borderRadius: '3px',
                     fontFamily: '"Hanken Grotesk", system-ui, sans-serif',
                     fontFamilyButtons: '"IBM Plex Mono", ui-monospace, monospace',
                 },
                 elements: {
+                    rootBox: { width: '100%' },
                     card: {
-                        backgroundColor: cssVar('--tacit-auth-bg'),
-                        border: `1px solid ${cssVar('--tacit-hairline')}`,
+                        backgroundColor: '#FAF3E8',
+                        border: '1px solid rgba(31,26,27,0.14)',
                         borderRadius: '8px',
-                        boxShadow: '0 30px 70px rgba(0,0,0,0.55)',
+                        boxShadow: '0 20px 44px rgba(31,26,27,0.18)',
                     },
-                    headerTitle: { fontFamily: '"Newsreader", Georgia, serif', fontWeight: '500', color: cssVar('--tacit-cream-hi'), fontSize: '27px' },
-                    headerSubtitle: { color: cssVar('--tacit-muted') },
-                    formButtonPrimary: { backgroundColor: cssVar('--tacit-blue'), color: '#04070E', fontFamily: '"IBM Plex Mono", monospace', letterSpacing: '0.03em' },
-                    footerActionLink: { color: cssVar('--tacit-blue'), fontWeight: '600' },
+                    headerTitle: {
+                        fontFamily: '"Newsreader", Georgia, serif',
+                        fontWeight: '500',
+                        fontStyle: 'normal',
+                        color: '#1F1A1B',
+                        fontSize: '27px',
+                    },
+                    headerSubtitle: { color: '#6B5F60' },
+                    socialButtonsBlockButton: {
+                        backgroundColor: 'transparent',
+                        border: '1px solid rgba(31,26,27,0.20)',
+                        color: '#2E2627',
+                    },
+                    dividerLine: { backgroundColor: 'rgba(31,26,27,0.14)' },
+                    dividerText: {
+                        fontFamily: '"IBM Plex Mono", monospace',
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.1em',
+                        color: '#6B5F60',
+                        fontSize: '11px',
+                    },
+                    formFieldLabel: {
+                        fontFamily: '"IBM Plex Mono", monospace',
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.1em',
+                        fontSize: '11px',
+                        color: '#544748',
+                    },
+                    formFieldInput: {
+                        backgroundColor: '#F0E8E3',
+                        border: '1px solid rgba(31,26,27,0.18)',
+                        color: '#2E2627',
+                    },
+                    formButtonPrimary: {
+                        backgroundColor: '#BC4128',
+                        color: '#FDF4EE',
+                        fontFamily: '"IBM Plex Mono", monospace',
+                        letterSpacing: '0.03em',
+                        border: 'none',
+                    },
+                    footer: { backgroundColor: '#FAF3E8' },
+                    footerActionText: { color: '#6B5F60' },
+                    footerActionLink: { color: '#A5341F', fontWeight: '600', fontStyle: 'normal' },
+
+                    // My Profile: UserButton trigger + popover
+                    userButtonAvatarBox: {
+                        width: '28px',
+                        height: '28px',
+                        borderRadius: '3px',
+                        border: '1px solid rgba(31,26,27,0.18)',
+                    },
+                    userButtonAvatarImage: { borderRadius: '2px' },
+                    userButtonTrigger: {
+                        borderRadius: '3px',
+                        '&:focus': { boxShadow: '0 0 0 2px rgba(188,65,40,0.35)' },
+                    },
+                    userButtonPopoverCard: {
+                        backgroundColor: '#FAF3E8',
+                        border: '1px solid rgba(31,26,27,0.14)',
+                        borderRadius: '8px',
+                        boxShadow: '0 20px 44px rgba(31,26,27,0.18)',
+                    },
+                    userButtonPopoverMain: { backgroundColor: '#FAF3E8' },
+                    userButtonPopoverActions: { backgroundColor: '#FAF3E8' },
+                    userButtonPopoverActionButton: {
+                        color: '#2E2627',
+                        borderTopColor: 'rgba(31,26,27,0.10)',
+                        '&:hover': { backgroundColor: '#E6DAD3', color: '#1F1A1B' },
+                    },
+                    userButtonPopoverActionButtonText: { color: 'inherit' },
+                    userButtonPopoverActionButtonIcon: { color: '#A5341F' },
+                    userPreviewMainIdentifier: { color: '#1F1A1B', fontWeight: '600' },
+                    userPreviewSecondaryIdentifier: { color: '#6B5F60' },
+                    userButtonPopoverFooter: { display: 'none' },
+
+                    // My Profile: full profile page / modal
+                    modalBackdrop: { backgroundColor: 'rgba(31,26,27,0.45)' },
+                    modalContent: { borderRadius: '8px' },
+                    navbar: {
+                        backgroundColor: '#EDE4DE',
+                        borderRight: '1px solid rgba(31,26,27,0.14)',
+                    },
+                    navbarButton: {
+                        color: '#6B5F60',
+                        fontFamily: '"IBM Plex Mono", monospace',
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.1em',
+                        fontSize: '11px',
+                        borderRadius: '3px',
+                        '&:hover': { color: '#1F1A1B', backgroundColor: '#E6DAD3' },
+                    },
+                    navbarButtonIcon: { color: '#A5341F' },
+                    navbarMobileMenuButton: { color: '#2E2627' },
+                    headerBackLink: { color: '#A5341F' },
+                    pageScrollBox: { backgroundColor: '#FAF3E8' },
+                    profileSectionTitleText: {
+                        fontFamily: '"Newsreader", Georgia, serif',
+                        fontWeight: '500',
+                        fontStyle: 'normal',
+                        color: '#1F1A1B',
+                    },
+                    profileSectionPrimaryButton: { color: '#A5341F' },
+                    profileSection: { borderBottomColor: 'rgba(31,26,27,0.10)' },
+                    accordionTriggerButton: {
+                        color: '#2E2627',
+                        '&:hover': { backgroundColor: '#E6DAD3' },
+                    },
+                    formFieldSuccessText: { color: '#2E7D32' },
+                    formFieldErrorText: { color: '#8C1D18' },
+                    badge: {
+                        backgroundColor: 'rgba(188,65,40,0.12)',
+                        color: '#A5341F',
+                        border: '1px solid rgba(188,65,40,0.28)',
+                        borderRadius: '2px',
+                        fontFamily: '"IBM Plex Mono", monospace',
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.08em',
+                    },
+                    avatarImageActionsUpload: { color: '#A5341F' },
+                    fileDropAreaBox: {
+                        backgroundColor: '#F0E8E3',
+                        borderColor: 'rgba(31,26,27,0.18)',
+                    },
+                    fileDropAreaButtonPrimary: { color: '#A5341F' },
+                },
+                layout: {
+                    socialButtonsPlacement: 'top',
+                    logoImageUrl: '/static/tacit-mark.svg',
                 },
             },
         });
@@ -149,7 +274,7 @@ function addUserMenuToHeader(clerk) {
         mobileItem.className = 'tacit-mobile-item cl-navbarButton';
         mobileItem.setAttribute('type', 'button');
         mobileItem.style.cssText = btnStyle;
-        mobileItem.innerHTML = '<span style="font-size:16px">📱</span> iOS Shortcut';
+        mobileItem.innerHTML = '<svg class="tacit-icon" width="16" height="16" aria-hidden="true"><use href="/static/icons.svg#tacit-mobile"></use></svg> iOS Shortcut';
         mobileItem.addEventListener('click', async () => {
             try {
                 const res = await apiFetch(`${API_BASE}/quickadd/token`);
@@ -166,7 +291,7 @@ function addUserMenuToHeader(clerk) {
         extItem.className = 'tacit-mobile-item cl-navbarButton';
         extItem.setAttribute('type', 'button');
         extItem.style.cssText = btnStyle;
-        extItem.innerHTML = '<span style="font-size:16px">🧩</span> Browser Extension';
+        extItem.innerHTML = '<svg class="tacit-icon" width="16" height="16" aria-hidden="true"><use href="/static/icons.svg#tacit-extension"></use></svg> Browser Extension';
         extItem.addEventListener('click', async () => {
             try {
                 const res = await apiFetch(`${API_BASE}/quickadd/token`);
@@ -183,7 +308,7 @@ function addUserMenuToHeader(clerk) {
         item.className = 'tacit-signout-item cl-navbarButton';
         item.setAttribute('type', 'button');
         item.style.cssText = 'display:flex;align-items:center;gap:8px;width:100%;padding:8px 12px;background:none;border:none;cursor:pointer;color:#8C1D18;font-size:14px;font-family:inherit;border-radius:6px;margin-top:auto;';
-        item.innerHTML = '<span style="font-size:16px">↩</span> Sign out';
+        item.innerHTML = '<svg class="tacit-icon" width="16" height="16" aria-hidden="true"><use href="/static/icons.svg#tacit-sign-out"></use></svg> Sign out';
         item.addEventListener('mouseenter', () => item.style.background = 'rgba(140,29,24,0.08)');
         item.addEventListener('mouseleave', () => item.style.background = 'none');
         item.addEventListener('click', async () => {
@@ -752,7 +877,7 @@ function buildCardHTML(node) {
             <span class="card-type-icon">${typeIcon}</span>
             <span class="card-type-label">${typeLabel}</span>
             ${category ? `<span class="card-category" style="background:${categoryColor(category)}22;color:${categoryColor(category)}">${escapeHtml(category)}</span>` : ''}
-            <button class="card-delete-btn" title="Delete">✕</button>
+            <button class="card-delete-btn" title="Delete"><svg class="tacit-icon" width="16" height="16" aria-hidden="true"><use href="/static/icons.svg#tacit-trash"></use></svg></button>
         </div>
         ${thumbHTML}
         <div class="card-body">
@@ -1029,7 +1154,7 @@ function showBulkAddModal() {
         <div class="bulk-add-panel">
             <div class="bulk-add-header">
                 <h3>Add Multiple URLs</h3>
-                <button class="bulk-add-close">✕</button>
+                <button class="bulk-add-close" aria-label="Close"><svg class="tacit-icon" width="16" height="16" aria-hidden="true"><use href="/static/icons.svg#tacit-close"></use></svg></button>
             </div>
             <div class="bulk-add-body">
                 <p style="font-size:13px;color:var(--text-secondary);margin-bottom:12px">Paste URLs (one per line)</p>
@@ -1087,7 +1212,7 @@ function showIOSShortcutModal(token) {
         <div class="ios-shortcut-panel">
             <div class="ios-shortcut-header">
                 <h3>iOS Quick-Add Shortcut</h3>
-                <button class="ios-shortcut-close">✕</button>
+                <button class="ios-shortcut-close" aria-label="Close"><svg class="tacit-icon" width="16" height="16" aria-hidden="true"><use href="/static/icons.svg#tacit-close"></use></svg></button>
             </div>
             <div class="ios-shortcut-body">
                 <p style="font-size:13px;margin-bottom:16px"><strong>Setup Instructions</strong></p>
@@ -1138,7 +1263,7 @@ function showExtensionSetupModal(token) {
         <div class="ios-shortcut-panel">
             <div class="ios-shortcut-header">
                 <h3>Save to Tacit</h3>
-                <button class="ios-shortcut-close">✕</button>
+                <button class="ios-shortcut-close" aria-label="Close"><svg class="tacit-icon" width="16" height="16" aria-hidden="true"><use href="/static/icons.svg#tacit-close"></use></svg></button>
             </div>
             <div class="ios-shortcut-body">
                 <p style="font-size:13px;line-height:1.5;margin-bottom:16px">Clip any page straight to your canvas in one click — like a web clipper. It also handles pages that need you to be logged in to read, since it saves exactly what your browser already sees.</p>
@@ -1710,7 +1835,7 @@ async function openBillingPanel() {
         <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:28px;width:400px;max-width:92vw;">
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;">
                 <h3 style="color:var(--text);font-size:17px;margin:0;">Usage & Subscription</h3>
-                <button id="billingClose" style="background:none;border:none;color:var(--text-tertiary);font-size:18px;cursor:pointer;padding:0 4px;">✕</button>
+                <button id="billingClose" aria-label="Close" style="background:none;border:none;color:var(--text-tertiary);cursor:pointer;padding:0 4px;"><svg class="tacit-icon" width="16" height="16" aria-hidden="true"><use href="/static/icons.svg#tacit-close"></use></svg></button>
             </div>
 
             <div style="margin-bottom:24px;">
@@ -1822,9 +1947,9 @@ async function mobileOpenProfile() {
         <div class="mobile-add-sheet">
             <p style="font-size:14px;color:var(--text-secondary);margin-bottom:4px">Account</p>
             <p style="font-size:12px;color:var(--text-tertiary);margin-bottom:16px">Plan: ${planLabel} · ${Math.round(status.tokens_used/1000)}k / ${Math.round(status.tokens_limit/1000)}k tokens</p>
-            <button class="mobile-add-option" id="mobileAccountBtn">👤 My Profile</button>
+            <button class="mobile-add-option" id="mobileAccountBtn"><svg class="tacit-icon" width="16" height="16" aria-hidden="true"><use href="/static/icons.svg#tacit-account"></use></svg> My Profile</button>
             ${billingButtons}
-            <button class="mobile-add-option" id="mobileSignOutBtn" style="color:#8C1D18;margin-top:8px">↩ Sign Out</button>
+            <button class="mobile-add-option" id="mobileSignOutBtn" style="margin-top:8px"><svg class="tacit-icon" width="16" height="16" aria-hidden="true"><use href="/static/icons.svg#tacit-sign-out"></use></svg> Sign Out</button>
         </div>
     `;
     document.body.appendChild(modal);
@@ -1887,7 +2012,7 @@ function mobileShowAdd() {
     // backdrop above the sheet, which isn't discoverable — someone who just
     // wants out has no obvious affordance and is stuck looking at an open
     // sheet with nothing to fill in.
-    const closeBtn = '<button class="mobile-add-close" type="button">✕</button>';
+    const closeBtn = '<button class="mobile-add-close" type="button" aria-label="Close"><svg class="tacit-icon" width="16" height="16" aria-hidden="true"><use href="/static/icons.svg#tacit-close"></use></svg></button>';
     const urlUI = `
         <div class="mobile-add-sheet">
             <div class="mobile-add-sheet-header">
@@ -2320,7 +2445,7 @@ function buildNoteCard(n) {
     return `<div class="note-card" data-note-id="${escapeHtml(n.id)}">
         <div class="note-card-header">
             <span class="note-card-title">${escapeHtml(n.title)}</span>
-            <button class="note-delete-btn" title="Delete note">✕</button>
+            <button class="note-delete-btn" title="Delete note"><svg class="tacit-icon" width="16" height="16" aria-hidden="true"><use href="/static/icons.svg#tacit-trash"></use></svg></button>
         </div>
         ${date ? `<div class="note-card-date">${date}</div>` : ''}
         ${summaryHtml}
@@ -2390,7 +2515,7 @@ function buildPersonCard(p) {
     return `<div class="person-card" data-person-id="${escapeHtml(p.id)}">
         <div class="person-card-header">
             <div class="person-name">${escapeHtml(p.name)}</div>
-            <button class="person-delete-btn" title="Remove from memory">✕</button>
+            <button class="person-delete-btn" title="Remove from memory"><svg class="tacit-icon" width="16" height="16" aria-hidden="true"><use href="/static/icons.svg#tacit-trash"></use></svg></button>
         </div>
         ${meta ? `<div class="person-meta">${escapeHtml(meta)}</div>` : ''}
         ${relBadge}
@@ -2484,7 +2609,7 @@ function buildHistoryItem(c) {
             <div class="history-item-title">${escapeHtml(title)}</div>
             <div class="history-item-meta">${parts.join(' · ')}</div>
         </div>
-        <button class="history-item-delete" title="Delete conversation">✕</button>
+        <button class="history-item-delete" title="Delete conversation"><svg class="tacit-icon" width="16" height="16" aria-hidden="true"><use href="/static/icons.svg#tacit-trash"></use></svg></button>
     </div>`;
 }
 

@@ -14,4 +14,10 @@
 **Priority:** P2
 **Context:** Found during post-deploy verification of v1.0.0.0 (2026-07-18), re-ingesting x.com/i/status/2076382497005281541. Traced the actual mechanism: this tweet's body is *only* a bare `t.co` link (no caption); `_extract_tweet()` detects that, resolves it, finds it points at `x.com/i/article/...`, and delegates to `_extract_x_article()`. That node landed on `status="done"` with a "Tweet Content Missing" LLM-generated title — real evidence content was blank when the summarizer ran, since that's not a title a real tweet would produce. Locally (no X_COOKIES_B64 configured), the same URL correctly raises `X_LOGIN_REQUIRED` — so the failure mode is specific to prod's cookie/session state, not a code path that's blindly broken. The node itself has since disappeared from `/api/graph` (128 nodes total either way) — likely deleted via the UI while testing, so there's nothing left to inspect further. Scope is narrower than first thought: only affects bare-link tweets that resolve to an Article, not tweets generally (3 other tweet re-tries checked in the same window all landed with real, substantive titles). Needs a fresh repro (or prod log/DB access) to actually pin down, rather than more guessing.
 
+## Design
+
+**Title:** Swap remaining emoji icons in `getTypeIcon()` (canvas card type icons) for the Clay icon sprite
+**Priority:** P3
+**Context:** Noticed during the v1.2.1.0 icon rollout (header, mobile tabs, close/delete buttons). `getTypeIcon()` in `frontend/static/app.js` still maps youtube/tiktok/instagram/webpage/note/text/image/podcast to Unicode glyphs — `document`/`image`/`podcast` are real color emoji (📄🖼🎙), the rest are plain monochrome symbols that already inherit theme color fine. `frontend/static/icons.svg` has 4 unused symbols (`tacit-video`/`article`/`social`/`pdf`) that look intended for this, but don't map 1:1 onto the 9 existing type keys — needs a grouping decision before swapping, not a straight substitution like the rest of the rollout.
+
 ## Completed
