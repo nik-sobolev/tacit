@@ -2,6 +2,20 @@
 
 All notable changes to Tacit are documented here.
 
+## [1.2.0.0] - 2026-08-03
+
+### Changed
+- **"Clay" palette migration, Pass 1 of 2** — replaces Deep Field, which read
+  too cold. Light-first: rosy plaster grounds (`#F5EEEA`), aubergine ink,
+  red-clay primary (`#BC4128`), with the canvas board staying dark so cream
+  index cards still read as paper objects. Covers the web app, auth pages
+  (including full Clerk "My Profile" theming), landing page, backend-rendered
+  `/yt/`/`/s/` transcript pages, the browser extension popup, and PWA
+  icons/manifest. Italic removed sitewide — emphasis is now carried by color
+  and weight only. See `handoff 2/README.md` for the full spec.
+  Pass 2 (a 27-glyph icon system replacing emoji/symbol icons, a bigger
+  markup-restructuring change) is separate, later work.
+
 ## [1.1.0.0] - 2026-08-03
 
 ### Changed
