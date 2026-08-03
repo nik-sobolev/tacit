@@ -2246,6 +2246,10 @@ body {
         font-size: 15px;
         font-weight: 600;
         cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
     }
 
     .mobile-add-switch {

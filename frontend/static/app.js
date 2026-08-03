@@ -1154,7 +1154,7 @@ function showBulkAddModal() {
         <div class="bulk-add-panel">
             <div class="bulk-add-header">
                 <h3>Add Multiple URLs</h3>
-                <button class="bulk-add-close"><svg class="tacit-icon" width="16" height="16" aria-hidden="true"><use href="/static/icons.svg#tacit-close"></use></svg></button>
+                <button class="bulk-add-close" aria-label="Close"><svg class="tacit-icon" width="16" height="16" aria-hidden="true"><use href="/static/icons.svg#tacit-close"></use></svg></button>
             </div>
             <div class="bulk-add-body">
                 <p style="font-size:13px;color:var(--text-secondary);margin-bottom:12px">Paste URLs (one per line)</p>
@@ -1212,7 +1212,7 @@ function showIOSShortcutModal(token) {
         <div class="ios-shortcut-panel">
             <div class="ios-shortcut-header">
                 <h3>iOS Quick-Add Shortcut</h3>
-                <button class="ios-shortcut-close"><svg class="tacit-icon" width="16" height="16" aria-hidden="true"><use href="/static/icons.svg#tacit-close"></use></svg></button>
+                <button class="ios-shortcut-close" aria-label="Close"><svg class="tacit-icon" width="16" height="16" aria-hidden="true"><use href="/static/icons.svg#tacit-close"></use></svg></button>
             </div>
             <div class="ios-shortcut-body">
                 <p style="font-size:13px;margin-bottom:16px"><strong>Setup Instructions</strong></p>
@@ -1263,7 +1263,7 @@ function showExtensionSetupModal(token) {
         <div class="ios-shortcut-panel">
             <div class="ios-shortcut-header">
                 <h3>Save to Tacit</h3>
-                <button class="ios-shortcut-close"><svg class="tacit-icon" width="16" height="16" aria-hidden="true"><use href="/static/icons.svg#tacit-close"></use></svg></button>
+                <button class="ios-shortcut-close" aria-label="Close"><svg class="tacit-icon" width="16" height="16" aria-hidden="true"><use href="/static/icons.svg#tacit-close"></use></svg></button>
             </div>
             <div class="ios-shortcut-body">
                 <p style="font-size:13px;line-height:1.5;margin-bottom:16px">Clip any page straight to your canvas in one click — like a web clipper. It also handles pages that need you to be logged in to read, since it saves exactly what your browser already sees.</p>
@@ -1835,7 +1835,7 @@ async function openBillingPanel() {
         <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:28px;width:400px;max-width:92vw;">
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;">
                 <h3 style="color:var(--text);font-size:17px;margin:0;">Usage & Subscription</h3>
-                <button id="billingClose" style="background:none;border:none;color:var(--text-tertiary);cursor:pointer;padding:0 4px;"><svg class="tacit-icon" width="16" height="16" aria-hidden="true"><use href="/static/icons.svg#tacit-close"></use></svg></button>
+                <button id="billingClose" aria-label="Close" style="background:none;border:none;color:var(--text-tertiary);cursor:pointer;padding:0 4px;"><svg class="tacit-icon" width="16" height="16" aria-hidden="true"><use href="/static/icons.svg#tacit-close"></use></svg></button>
             </div>
 
             <div style="margin-bottom:24px;">
@@ -1947,9 +1947,9 @@ async function mobileOpenProfile() {
         <div class="mobile-add-sheet">
             <p style="font-size:14px;color:var(--text-secondary);margin-bottom:4px">Account</p>
             <p style="font-size:12px;color:var(--text-tertiary);margin-bottom:16px">Plan: ${planLabel} · ${Math.round(status.tokens_used/1000)}k / ${Math.round(status.tokens_limit/1000)}k tokens</p>
-            <button class="mobile-add-option" id="mobileAccountBtn"><svg class="tacit-icon" width="16" height="16" aria-hidden="true" style="vertical-align:-3px;margin-right:4px"><use href="/static/icons.svg#tacit-account"></use></svg> My Profile</button>
+            <button class="mobile-add-option" id="mobileAccountBtn"><svg class="tacit-icon" width="16" height="16" aria-hidden="true"><use href="/static/icons.svg#tacit-account"></use></svg> My Profile</button>
             ${billingButtons}
-            <button class="mobile-add-option" id="mobileSignOutBtn" style="margin-top:8px"><svg class="tacit-icon" width="16" height="16" aria-hidden="true" style="vertical-align:-3px;margin-right:4px"><use href="/static/icons.svg#tacit-sign-out"></use></svg> Sign Out</button>
+            <button class="mobile-add-option" id="mobileSignOutBtn" style="margin-top:8px"><svg class="tacit-icon" width="16" height="16" aria-hidden="true"><use href="/static/icons.svg#tacit-sign-out"></use></svg> Sign Out</button>
         </div>
     `;
     document.body.appendChild(modal);
@@ -2012,7 +2012,7 @@ function mobileShowAdd() {
     // backdrop above the sheet, which isn't discoverable — someone who just
     // wants out has no obvious affordance and is stuck looking at an open
     // sheet with nothing to fill in.
-    const closeBtn = '<button class="mobile-add-close" type="button"><svg class="tacit-icon" width="16" height="16" aria-hidden="true"><use href="/static/icons.svg#tacit-close"></use></svg></button>';
+    const closeBtn = '<button class="mobile-add-close" type="button" aria-label="Close"><svg class="tacit-icon" width="16" height="16" aria-hidden="true"><use href="/static/icons.svg#tacit-close"></use></svg></button>';
     const urlUI = `
         <div class="mobile-add-sheet">
             <div class="mobile-add-sheet-header">
