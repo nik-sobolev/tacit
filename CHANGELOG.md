@@ -2,6 +2,19 @@
 
 All notable changes to Tacit are documented here.
 
+## [1.1.0.0] - 2026-08-03
+
+### Changed
+- **"Deep Field" palette migration** — Tacit moves from *ink + copper* to
+  *deep space + signal blue*. Grounds go near-black with a blue bias, the
+  text ramp cools from cream to ice, and one electric blue (`#3E8EFF`)
+  becomes the only primary action color across the landing page, canvas app,
+  sign-in/sign-up, the read-only share view, `/yt/` transcript pages, and the
+  browser extension popup. Copper is retired to a back-compat alias; a
+  single warm ember tone survives as a source-type signal. Color only — no
+  layout, copy, or component changes. See `handoff/DEEP-FIELD-BRIEF.md` for
+  the full spec and value mapping.
+
 ## [1.0.0.2] - 2026-08-02
 
 ### Added
