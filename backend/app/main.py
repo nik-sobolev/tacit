@@ -8,7 +8,7 @@ import structlog
 from fastapi import FastAPI, Request, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import HTMLResponse, PlainTextResponse, Response
+from fastapi.responses import HTMLResponse, PlainTextResponse, Response, JSONResponse
 from pathlib import Path
 import os
 from slowapi import Limiter
@@ -304,6 +304,65 @@ async def sitemap_xml():
     )
 
 
+RECENT_DROPS_LIMIT = 16
+
+
+@app.get("/api/landing/recent-drops")
+async def landing_recent_drops():
+    """Public unauthenticated feed for the marketing landing page's "Fresh off
+    the canvas" board -- the account owner's own most recent nodes that have
+    been EXPLICITLY marked shared=True (via PUT /api/nodes/{id}). This app has
+    real users beyond the account owner, so status=="done" alone (meaning only
+    "finished processing", not "safe to publish") is never sufficient here --
+    every node defaults to shared=False and stays private unless the owner
+    opts it in from the node detail panel. PDFs are excluded automatically
+    since they live in DocumentDB, never NodeDB. The frontend (not this
+    endpoint) decides whether there's enough data to show the section -- this
+    always returns whatever it has, 0 to RECENT_DROPS_LIMIT."""
+    from .db.database import get_database, NodeDB
+    from .core.usage import SUPERADMIN_USER_IDS
+
+    db = get_database()
+
+    def _get(session):
+        # sorted()[0], not next(iter(...)) -- a plain set's iteration order is
+        # Python hash-seed dependent (PYTHONHASHSEED is randomized per process
+        # by default), so if SUPERADMIN_USER_IDS ever gains a second entry,
+        # next(iter(...)) could silently pick a *different* owner's content on
+        # every restart. sorted()[0] is deterministic regardless of set size.
+        owner_id = sorted(SUPERADMIN_USER_IDS)[0]
+        nodes = (
+            session.query(NodeDB)
+            .filter(NodeDB.user_id == owner_id, NodeDB.status == "done", NodeDB.shared.is_(True))
+            .order_by(NodeDB.created_at.desc())
+            .limit(RECENT_DROPS_LIMIT)
+            .all()
+        )
+        # Transform to plain dicts while the session (and node attributes) are
+        # still live -- session_scope's expire_on_commit default means these
+        # ORM objects become unreadable once the session closes on return.
+        # One malformed node (an unexpected node_meta shape, etc.) must not
+        # zero out the whole board -- skip it and log, keep the rest.
+        drops = []
+        for n in nodes:
+            try:
+                d = _node_to_landing_drop(n)
+            except Exception as e:
+                logger.error("landing_drop_transform_error", node_id=n.id, error=str(e))
+                continue
+            if d is not None:
+                drops.append(d)
+        return drops
+
+    try:
+        drops = db.run_with_retry(_get)
+    except Exception as e:
+        logger.error("landing_recent_drops_db_error", error=str(e))
+        drops = []
+
+    return JSONResponse({"drops": drops}, headers={"Cache-Control": "public, max-age=300"})
+
+
 @app.get("/AGENTS.md")
 async def agents_md():
     """Machine-readable API summary for AI agents/LLM crawlers — same intent as
@@ -458,6 +517,133 @@ def _slugify(title: str) -> str:
     import re
     s = re.sub(r"[^a-z0-9]+", "-", (title or "").lower()).strip("-")
     return s[:60] or "video"
+
+
+# "Fresh off the canvas" landing board — type -> category mapping. Instagram
+# is grouped under "social" (with X), not "video", per the design spec's own
+# color table even though its NodeDB.type sits next to youtube/tiktok. Label
+# text and color for each category are frontend-only (mirrors the design's
+# own TYPE_COLOR/SOURCE_LABEL maps), so only the category mapping lives here.
+_LANDING_TYPE_CATEGORY = {
+    "youtube": "video", "tiktok": "video", "instagram": "social",
+    "webpage": "article", "tweet": "social", "podcast": "podcast", "note": "note",
+}
+
+
+def _format_duration_seconds(seconds) -> str:
+    """1074 -> '17m'; 6120 -> '1h 42m'. Empty string on missing/invalid input."""
+    if not isinstance(seconds, (int, float)) or seconds <= 0:
+        return ""
+    seconds = int(seconds)
+    h, rem = divmod(seconds, 3600)
+    m = rem // 60
+    if h:
+        return f"{h}h {m}m" if m else f"{h}h"
+    return f"{m}m" if m else "<1m"
+
+
+def _format_word_count_minutes(word_count) -> str:
+    """~200 wpm reading speed, minimum 1 minute."""
+    if not isinstance(word_count, (int, float)) or word_count <= 0:
+        return ""
+    return f"{max(1, round(word_count / 200))} min read"
+
+
+def _format_relative_time(dt) -> str:
+    """'2h ago' / 'Yesterday' / '3d ago' / '1w ago'. Fresh Python port for the
+    landing page (which shares no JS with app.js) of the same idea as
+    frontend/static/app.js's formatRelativeTime(), extended to cap at weeks
+    instead of falling back to a formatted date."""
+    if dt is None:
+        return ""
+    from datetime import datetime
+    seconds = (datetime.utcnow() - dt).total_seconds()
+    if seconds < 60:
+        return "just now"
+    if seconds < 3600:
+        return f"{int(seconds // 60)}m ago"
+    if seconds < 86400:
+        return f"{int(seconds // 3600)}h ago"
+    days = int(seconds // 86400)
+    if days == 1:
+        return "Yesterday"
+    if days < 7:
+        return f"{days}d ago"
+    return f"{days // 7}w ago"
+
+
+def _landing_drop_length(node_type: str, node_meta: dict) -> str:
+    if node_type in ("youtube", "tiktok"):
+        return _format_duration_seconds(node_meta.get("duration")) or "Video"
+    if node_type == "webpage":
+        return _format_word_count_minutes(node_meta.get("word_count")) or "Article"
+    if node_type in ("tweet", "instagram"):
+        return "1 post"
+    if node_type == "podcast":
+        return "Episode"  # no real duration captured at podcast ingest today
+    if node_type == "note":
+        return "Note"
+    return ""
+
+
+def _landing_drop_url(node) -> str:
+    if node.type == "youtube":
+        video_id = (node.node_meta or {}).get("video_id")
+        if video_id:
+            return f"/yt/{video_id}"
+    return f"/s/{node.id}"
+
+
+def _landing_drop_creator(node_type: str, node_meta: dict, url) -> str:
+    """Best-effort attribution per type -- none of this is a dedicated schema
+    column, so it's read from whatever ingest already captured (or, for
+    webpages, derived from the URL's domain since no site-name metadata is
+    stored today)."""
+    if node_type == "youtube":
+        return node_meta.get("uploader") or "Unknown"
+    if node_type in ("tiktok", "instagram"):
+        # _extract_social_video (the primary yt-dlp+whisper path, shared by
+        # both types) writes "uploader" -- same key as YouTube. TikTok's
+        # oEmbed *fallback* path (used only when that primary path fails, and
+        # only ever reached for tiktok.com, never Instagram) writes "author"
+        # instead, so both keys are checked.
+        return node_meta.get("uploader") or node_meta.get("author") or "Unknown"
+    if node_type == "tweet":
+        author = node_meta.get("author")
+        handle = node_meta.get("handle")
+        return author or (f"@{handle}" if handle else "Unknown")
+    if node_type == "podcast":
+        return node_meta.get("show") or "Unknown"
+    if node_type == "webpage":
+        from urllib.parse import urlparse
+        host = urlparse(url or "").hostname or ""
+        return host[4:] if host.startswith("www.") else (host or "Unknown")
+    if node_type == "note":
+        return "Your notes"
+    return "Unknown"
+
+
+def _node_to_landing_drop(node) -> "dict | None":
+    """Transform a NodeDB row into a landing-board card, or None to skip a
+    degenerate (titleless) node. Topic grouping uses the node's first tag --
+    there's no broader life-domain category anywhere in the schema, so this
+    is the real-data stand-in (see plan doc for the alternatives considered)."""
+    node_meta = node.node_meta or {}
+    title = (node.title or "").strip()
+    if not title:
+        return None
+    tags = [t for t in (node.tags or []) if isinstance(t, str)]
+    return {
+        "id": node.id,
+        "category": _LANDING_TYPE_CATEGORY.get(node.type, "article"),
+        "creator": _landing_drop_creator(node.type, node_meta, node.url),
+        "topic": tags[0] if tags else "Untagged",
+        "length": _landing_drop_length(node.type, node_meta),
+        "title": title,
+        "thumbnail_url": node.thumbnail_url,
+        "when": _format_relative_time(node.processed_at or node.created_at),
+        "url": _landing_drop_url(node),
+    }
 
 
 def build_transcript_html(data: dict, canonical_url: str, md_url: str) -> str:
@@ -1252,6 +1438,7 @@ def _migrate_add_user_id_to_contexts():
                 ("nodes", "user_id VARCHAR"),
                 ("contexts", "user_id VARCHAR"),
                 ("documents", "user_id VARCHAR"),
+                ("nodes", "shared BOOLEAN DEFAULT FALSE"),
             ]:
                 try:
                     conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {col}"))

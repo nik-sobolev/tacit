@@ -20,4 +20,10 @@
 **Priority:** P3
 **Context:** Noticed during the v1.2.1.0 icon rollout (header, mobile tabs, close/delete buttons). `getTypeIcon()` in `frontend/static/app.js` still maps youtube/tiktok/instagram/webpage/note/text/image/podcast to Unicode glyphs — `document`/`image`/`podcast` are real color emoji (📄🖼🎙), the rest are plain monochrome symbols that already inherit theme color fine. `frontend/static/icons.svg` has 4 unused symbols (`tacit-video`/`article`/`social`/`pdf`) that look intended for this, but don't map 1:1 onto the 9 existing type keys — needs a grouping decision before swapping, not a straight substitution like the rest of the rollout.
 
+## Backend
+
+**Title:** No rate limiting on public, DB-backed routes (`/api/landing/recent-drops`, `/t/{id}`, `/s/{id}`, `/api/graph/public/{token}`)
+**Priority:** P3
+**Context:** Flagged by security review while shipping the "Fresh off the canvas" landing board (v1.3.0.0). `app.state.limiter` (slowapi) is configured at startup but never applied via `@limiter.limit(...)` to any route — pre-existing gap across all public unauthenticated routes, not introduced by this feature, but the new landing endpoint adds one more DB-query-per-request surface to it. Not urgent at current traffic; worth fixing app-wide in one pass rather than per-route.
+
 ## Completed

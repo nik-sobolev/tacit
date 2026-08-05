@@ -564,6 +564,7 @@ Rules:
             "tags": node.tags or [],
             "metadata": node.node_meta or {},
             "created_at": node.created_at.isoformat() if node.created_at else None,
+            "shared": bool(node.shared),
         }
 
     def _edge_to_dict(self, edge: EdgeDB) -> Dict[str, Any]:
