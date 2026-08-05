@@ -1429,23 +1429,38 @@ def _process_pending_nodes():
 
 
 def _migrate_add_user_id_to_contexts():
-    """Add user_id column to any tables missing it, and add documents.user_id."""
+    """Add user_id column to any tables missing it, and add documents.user_id.
+
+    Production incident 2026-08-05: this used one connection shared across
+    the whole loop. On Postgres, an ALTER TABLE that fails ("column already
+    exists" -- true for every entry here except the newest one, on every
+    deploy after the one that first added it) leaves that connection's
+    transaction *aborted*. The bare `except: pass` swallowed the error but
+    never rolled back, so every subsequent statement on the same connection
+    failed too -- not with "already exists", but with "current transaction
+    is aborted" -- regardless of whether ITS column already existed. The
+    newest entry in this list never has a prior deploy where it "already
+    exists", so it was always the one silently killed by an earlier
+    column's poisoned transaction. Confirmed by reproducing against a real
+    local Postgres instance. Fix: one fresh connection per statement, so a
+    failure can't bleed into the next one."""
     from .db.database import get_database
+
     try:
         db = get_database()
-        with db.engine.connect() as conn:
-            for table, col in [
-                ("nodes", "user_id VARCHAR"),
-                ("contexts", "user_id VARCHAR"),
-                ("documents", "user_id VARCHAR"),
-                ("nodes", "shared BOOLEAN DEFAULT FALSE"),
-            ]:
-                try:
+        for table, col in [
+            ("nodes", "user_id VARCHAR"),
+            ("contexts", "user_id VARCHAR"),
+            ("documents", "user_id VARCHAR"),
+            ("nodes", "shared BOOLEAN DEFAULT FALSE"),
+        ]:
+            try:
+                with db.engine.connect() as conn:
                     conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {col}"))
                     conn.commit()
                     logger.info("migrated_column_added", table=table, col=col)
-                except Exception:
-                    pass  # Column already exists
+            except Exception:
+                pass  # Column already exists
     except Exception as e:
         logger.warning("migrate_schema_failed", error=str(e))
 
