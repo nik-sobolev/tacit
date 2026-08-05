@@ -151,9 +151,10 @@ The backend exposes a REST API at `http://localhost:8000/api`:
 | `DELETE` | `/people/{id}` | Delete a person from memory |
 | `GET` | `/categories` | Node categories with counts |
 | `GET` | `/insights` | Canvas stats and insights |
-| `PUT` | `/nodes/{id}` | Update node title or position |
+| `PUT` | `/nodes/{id}` | Update node title, position, tags, or `shared` (opt-in for the public landing board) |
 | `DELETE` | `/nodes/{id}` | Delete a node and its edges |
 | `POST` | `/nodes/{id}/link/{target}` | Create a manual edge |
+| `GET` | `/landing/recent-drops` | Public, unauthenticated — the account's `shared=true` nodes for the "Fresh off the canvas" landing board |
 
 ---
 
