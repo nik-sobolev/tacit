@@ -129,8 +129,14 @@
     var DROPS = [];
 
     function rank(w) {
-      var m = /^(\d+(?:\.\d+)?)\s*([hdw])/.exec(w || '');
-      if (m) return Number(m[1]) * ({ h: 1, d: 24, w: 168 })[m[2]];
+      // Lower = more recent. The mockup's original regex only matched h/d/w,
+      // so "just now" and "Xm ago" (both real outputs of the backend's
+      // _format_relative_time for anything under an hour old) fell through
+      // to the 999 catch-all -- brand new drops sorted as the OLDEST items,
+      // landing in "Earlier this week" instead of "Today".
+      if (/just now/i.test(w || '')) return 0;
+      var m = /^(\d+(?:\.\d+)?)\s*([mhdw])/.exec(w || '');
+      if (m) return Number(m[1]) * ({ m: 1 / 60, h: 1, d: 24, w: 168 })[m[2]];
       return /yesterday/i.test(w || '') ? 30 : 999;
     }
 

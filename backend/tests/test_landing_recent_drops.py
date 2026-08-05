@@ -140,6 +140,35 @@ def test_node_to_landing_drop_skips_degenerate_node():
     assert _node_to_landing_drop(node) is None
 
 
+def test_node_to_landing_drop_prefers_processed_at_over_created_at():
+    node = NodeDB(
+        id="n-4", type="webpage", title="A post", url="https://example.com", tags=[],
+        node_meta={}, created_at=datetime.utcnow() - timedelta(days=5),
+        processed_at=datetime.utcnow() - timedelta(minutes=10),
+    )
+    assert _node_to_landing_drop(node)["when"] == "10m ago"
+
+
+def test_node_to_landing_drop_filters_non_string_tags():
+    node = NodeDB(
+        id="n-5", type="webpage", title="A post", url="https://example.com",
+        tags=["agents", None, 42, ["nested"]], created_at=datetime.utcnow(), node_meta={},
+    )
+    assert _node_to_landing_drop(node)["topic"] == "agents"
+
+
+def test_node_to_landing_drop_unmapped_type_falls_back_to_article_category():
+    # No live ingest path produces a type outside _LANDING_TYPE_CATEGORY's
+    # keys today, but the schema comment on NodeDB.type lists historical
+    # values (document/text) that aren't in the map -- confirm the default
+    # doesn't crash or return an unexpected category.
+    node = NodeDB(
+        id="n-6", type="document", title="A post", url="https://example.com",
+        tags=[], created_at=datetime.utcnow(), node_meta={},
+    )
+    assert _node_to_landing_drop(node)["category"] == "article"
+
+
 def test_node_to_landing_drop_instagram_is_social_not_video():
     """Design spec's own color table groups Instagram under 'social' (with X),
     not 'video', even though NodeDB.type sits it next to youtube/tiktok."""
@@ -202,6 +231,17 @@ def test_endpoint_orders_newest_first_and_respects_limit(db):
     # Newest node (last created) must be first.
     assert drops[0]["id"] == ids_oldest_to_newest[-1]
     assert drops[-1]["id"] == ids_oldest_to_newest[4]  # 20 nodes, newest 16 kept
+
+
+def test_endpoint_returns_empty_drops_on_empty_table(db):
+    """Distinct from the DB-error-degrade case -- an empty (but healthy)
+    table must also return {"drops": []}, not error."""
+    result = _run(landing_recent_drops())
+    import json
+    body = json.loads(result.body)
+
+    assert body == {"drops": []}
+    assert result.status_code == 200
 
 
 def test_endpoint_excludes_non_done_and_other_users(db):
