@@ -117,9 +117,18 @@
   </style>
   <script>
   (function () {
+    // Keys here must match the `category` values backend/app/main.py's
+    // _LANDING_TYPE_CATEGORY produces (video/article/social/podcast/note) --
+    // that Python dict's own comment points back at this file.
     var TYPE_COLOR = { video:'#8E3A2B', article:'#3D6560', social:'#4C57A0', podcast:'#6B6533', note:'#BC4128' };
     var SOURCE_LABEL = { video:'video · transcribed', article:'article · summarized', social:'post · saved', podcast:'audio · transcribed', note:'note · yours' };
     var MODES = [['latest', 'Latest'], ['creators', 'Creators'], ['topics', 'Topics']];
+    var MIN_DROPS_TO_SHOW = 4; // below this the grid looks sparse/broken rather than like a real board
+    var CARD_MIN_WIDTH_PX = 248; // fits a 16:9 thumbnail + padding without cropping the title
+    // rank() weights, hours-per-unit so all recency values share one scale.
+    var HOURS_PER_UNIT = { m: 1 / 60, h: 1, d: 24, w: 168 };
+    var RANK_YESTERDAY = 30; // between "a few hours ago" and "2d ago" on the hours scale
+    var RANK_UNKNOWN = 999;  // sorts last -- unparseable `when` strings shouldn't crowd "Today"
     var section = document.getElementById('recent');
     var tabsEl = document.getElementById('tabs');
     var groupsEl = document.getElementById('groups');
@@ -132,12 +141,12 @@
       // Lower = more recent. The mockup's original regex only matched h/d/w,
       // so "just now" and "Xm ago" (both real outputs of the backend's
       // _format_relative_time for anything under an hour old) fell through
-      // to the 999 catch-all -- brand new drops sorted as the OLDEST items,
-      // landing in "Earlier this week" instead of "Today".
+      // to the RANK_UNKNOWN catch-all -- brand new drops sorted as the OLDEST
+      // items, landing in "Earlier this week" instead of "Today".
       if (/just now/i.test(w || '')) return 0;
       var m = /^(\d+(?:\.\d+)?)\s*([mhdw])/.exec(w || '');
-      if (m) return Number(m[1]) * ({ m: 1 / 60, h: 1, d: 24, w: 168 })[m[2]];
-      return /yesterday/i.test(w || '') ? 30 : 999;
+      if (m) return Number(m[1]) * HOURS_PER_UNIT[m[2]];
+      return /yesterday/i.test(w || '') ? RANK_YESTERDAY : RANK_UNKNOWN;
     }
 
     function groupsFor(mode, items) {
@@ -246,7 +255,7 @@
       header.appendChild(count);
 
       var grid = styleEl(document.createElement('div'),
-        'display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,248px),1fr)); gap:18px;');
+        'display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,' + CARD_MIN_WIDTH_PX + 'px),1fr)); gap:18px;');
       group.items.forEach(function (it) { grid.appendChild(buildCard(it)); });
 
       var wrap = document.createElement('div');
@@ -278,7 +287,7 @@
       .then(function (r) { return r.ok ? r.json() : { drops: [] }; })
       .then(function (data) {
         DROPS = (data && data.drops) || [];
-        if (DROPS.length < 4) return; // leave hidden -- a sparse board looks broken
+        if (DROPS.length < MIN_DROPS_TO_SHOW) return; // leave hidden -- a sparse board looks broken
         render();
         section.style.display = '';
       })
