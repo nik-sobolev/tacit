@@ -149,21 +149,47 @@
       return /yesterday/i.test(w || '') ? RANK_YESTERDAY : RANK_UNKNOWN;
     }
 
+    var TODAY_RANK_CUTOFF = 24; // hours -- anything ranked under this is "Today"
+
+    function groupBy(items, key) {
+      // Object.create(null) (not {}) -- a plain {} inherits Object.prototype,
+      // so a creator/topic value equal to "constructor", "toString", etc.
+      // (entirely plausible: an LLM-generated tag or a scraped channel name)
+      // would resolve map[k] to an inherited non-array value and throw on
+      // .push(), which the caller's fetch().catch() swallows as if the
+      // network had failed -- the whole section goes silently blank.
+      // Grouped case-insensitively (trimmed) so "AI Agents" and "ai agents"
+      // don't fragment into two adjacent groups from inconsistent casing at
+      // ingest time, while the displayed title keeps whichever casing was
+      // seen first.
+      var map = Object.create(null);
+      var order = [];
+      items.forEach(function (it) {
+        var raw = it[key];
+        var k = (raw || '').toLowerCase().trim() || raw;
+        if (!map[k]) { map[k] = { title: raw, items: [] }; order.push(k); }
+        map[k].items.push(it);
+      });
+      return order.map(function (k) { return map[k]; });
+    }
+
     function groupsFor(mode, items) {
       if (mode === 'latest') {
         var sorted = items.slice().sort(function (a, b) { return rank(a.when) - rank(b.when); });
-        var half = Math.ceil(sorted.length / 2);
-        return [{ title: 'Today', items: sorted.slice(0, half) }, { title: 'Earlier this week', items: sorted.slice(half) }];
+        // Split by an actual recency threshold, not by list position -- a
+        // positional half/half split mislabels a same-hour ingest batch as
+        // half "Today" half "Earlier this week", and mislabels a quiet
+        // account's 5-day-old newest item as "Today". Same failure mode the
+        // rank() fix addressed (looks right on evenly-spaced mockup data,
+        // wrong on real clumpy data), just one level up in this function.
+        var today = sorted.filter(function (it) { return rank(it.when) < TODAY_RANK_CUTOFF; });
+        var earlier = sorted.filter(function (it) { return rank(it.when) >= TODAY_RANK_CUTOFF; });
+        var out = [];
+        if (today.length) out.push({ title: 'Today', items: today });
+        if (earlier.length) out.push({ title: 'Earlier this week', items: earlier });
+        return out;
       }
-      var key = mode === 'creators' ? 'creator' : 'topic';
-      var map = {};
-      var order = [];
-      items.forEach(function (it) {
-        var k = it[key];
-        if (!map[k]) { map[k] = []; order.push(k); }
-        map[k].push(it);
-      });
-      var groups = order.map(function (k) { return { title: k, items: map[k] }; });
+      var groups = groupBy(items, mode === 'creators' ? 'creator' : 'topic');
       if (mode === 'creators') {
         groups.sort(function (a, b) { return b.items.length - a.items.length; });
         var many = groups.filter(function (g) { return g.items.length > 1; });

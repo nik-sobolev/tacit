@@ -322,7 +322,12 @@ async def landing_recent_drops():
     db = get_database()
 
     def _get(session):
-        owner_id = next(iter(SUPERADMIN_USER_IDS))
+        # sorted()[0], not next(iter(...)) -- a plain set's iteration order is
+        # Python hash-seed dependent (PYTHONHASHSEED is randomized per process
+        # by default), so if SUPERADMIN_USER_IDS ever gains a second entry,
+        # next(iter(...)) could silently pick a *different* owner's content on
+        # every restart. sorted()[0] is deterministic regardless of set size.
+        owner_id = sorted(SUPERADMIN_USER_IDS)[0]
         nodes = (
             session.query(NodeDB)
             .filter(NodeDB.user_id == owner_id, NodeDB.status == "done")
@@ -333,7 +338,18 @@ async def landing_recent_drops():
         # Transform to plain dicts while the session (and node attributes) are
         # still live -- session_scope's expire_on_commit default means these
         # ORM objects become unreadable once the session closes on return.
-        return [d for d in (_node_to_landing_drop(n) for n in nodes) if d is not None]
+        # One malformed node (an unexpected node_meta shape, etc.) must not
+        # zero out the whole board -- skip it and log, keep the rest.
+        drops = []
+        for n in nodes:
+            try:
+                d = _node_to_landing_drop(n)
+            except Exception as e:
+                logger.error("landing_drop_transform_error", node_id=n.id, error=str(e))
+                continue
+            if d is not None:
+                drops.append(d)
+        return drops
 
     try:
         drops = db.run_with_retry(_get)
