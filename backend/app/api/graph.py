@@ -184,6 +184,7 @@ class NodeUpdateRequest(BaseModel):
     canvas_x: Optional[float] = None
     canvas_y: Optional[float] = None
     tags: Optional[List[str]] = None
+    shared: Optional[bool] = None
 
 
 class LinkRequest(BaseModel):
@@ -255,6 +256,8 @@ async def update_node(request: Request, node_id: str, body: NodeUpdateRequest, c
                 node.canvas_y = body.canvas_y
             if body.tags is not None:
                 node.tags = body.tags
+            if body.shared is not None:
+                node.shared = body.shared
             graph_service = request.app.state.graph_service
             return graph_service._node_to_dict(node)
     except HTTPException:

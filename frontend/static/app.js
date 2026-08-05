@@ -1470,6 +1470,7 @@ async function openDetail(nodeId) {
                 <button class="detail-action-btn" onclick="copyTranscriptText('${node.id}', this)" title="Copy to clipboard">Copy</button>
                 <button class="detail-action-btn" onclick="downloadTranscriptMd('${node.id}')" title="Open as markdown page">.md</button>
                 <button class="detail-action-btn" onclick="openSharePopover('${node.id}', this)" title="Share to social media">Share</button>
+                <button class="detail-action-btn${node.shared ? ' active' : ''}" onclick="toggleLandingShare('${node.id}', this)" title="${node.shared ? 'Remove from the public landing page' : 'Feature on the public landing page'}">${node.shared ? '✓ On landing page' : 'Add to landing page'}</button>
             </div>`;
 
         content.innerHTML = `
@@ -1631,6 +1632,38 @@ function downloadTranscriptMd(nodeId) {
     if (!win) {
         showToast('Popup blocked — opening in this tab instead', 'error');
         window.location.href = url;
+    }
+}
+
+// Explicit opt-in for the public "Fresh off the canvas" landing board (see
+// GET /api/landing/recent-drops) -- status=="done" alone was never a safe
+// signal to publish on, since it just means "finished processing," not
+// "safe for the public homepage." Every node defaults to shared=false.
+async function toggleLandingShare(nodeId, btn) {
+    const node = _getDetailNode(nodeId);
+    if (!node) {
+        showToast('Could not find this node — try reopening it', 'error');
+        return;
+    }
+    const next = !node.shared;
+    btn.disabled = true;
+    try {
+        const res = await apiFetch(`${API_BASE}/nodes/${nodeId}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ shared: next }),
+        });
+        if (!res.ok) throw new Error('request failed');
+        const updated = await res.json();
+        node.shared = updated.shared;
+        btn.classList.toggle('active', updated.shared);
+        btn.title = updated.shared ? 'Remove from the public landing page' : 'Feature on the public landing page';
+        btn.textContent = updated.shared ? '✓ On landing page' : 'Add to landing page';
+        showToast(updated.shared ? 'Added to the public landing page' : 'Removed from the public landing page', 'success');
+    } catch (e) {
+        showToast('Could not update sharing — try again', 'error');
+    } finally {
+        btn.disabled = false;
     }
 }
 

@@ -310,9 +310,12 @@ RECENT_DROPS_LIMIT = 16
 @app.get("/api/landing/recent-drops")
 async def landing_recent_drops():
     """Public unauthenticated feed for the marketing landing page's "Fresh off
-    the canvas" board -- the account owner's own most recent completed nodes.
-    Single-user stopgap (see SUPERADMIN_USER_IDS); move to opt-in per-user
-    sharing before this becomes multi-tenant. PDFs are excluded automatically
+    the canvas" board -- the account owner's own most recent nodes that have
+    been EXPLICITLY marked shared=True (via PUT /api/nodes/{id}). This app has
+    real users beyond the account owner, so status=="done" alone (meaning only
+    "finished processing", not "safe to publish") is never sufficient here --
+    every node defaults to shared=False and stays private unless the owner
+    opts it in from the node detail panel. PDFs are excluded automatically
     since they live in DocumentDB, never NodeDB. The frontend (not this
     endpoint) decides whether there's enough data to show the section -- this
     always returns whatever it has, 0 to RECENT_DROPS_LIMIT."""
@@ -330,7 +333,7 @@ async def landing_recent_drops():
         owner_id = sorted(SUPERADMIN_USER_IDS)[0]
         nodes = (
             session.query(NodeDB)
-            .filter(NodeDB.user_id == owner_id, NodeDB.status == "done")
+            .filter(NodeDB.user_id == owner_id, NodeDB.status == "done", NodeDB.shared.is_(True))
             .order_by(NodeDB.created_at.desc())
             .limit(RECENT_DROPS_LIMIT)
             .all()
@@ -1435,6 +1438,7 @@ def _migrate_add_user_id_to_contexts():
                 ("nodes", "user_id VARCHAR"),
                 ("contexts", "user_id VARCHAR"),
                 ("documents", "user_id VARCHAR"),
+                ("nodes", "shared BOOLEAN DEFAULT FALSE"),
             ]:
                 try:
                     conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {col}"))

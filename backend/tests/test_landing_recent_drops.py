@@ -206,6 +206,7 @@ def _make_node(db, **overrides):
         content="Full article text.",
         url="https://example.com/a",
         status="done",
+        shared=True,  # the endpoint requires explicit opt-in; see test_endpoint_excludes_unshared_nodes
         tags=["tag1"],
         node_meta={},
         created_at=datetime.utcnow(),
@@ -214,6 +215,30 @@ def _make_node(db, **overrides):
     with db.session_scope() as session:
         session.add(NodeDB(**defaults))
     return defaults["id"]
+
+
+def test_endpoint_excludes_unshared_nodes(db):
+    """status=="done" means "finished processing," not "safe to publish" --
+    a done-but-unshared node must never appear, even though it would have
+    passed the pre-share-flag filter."""
+    _make_node(db, title="Shared node", shared=True)
+    _make_node(db, title="Explicitly unshared node", shared=False)
+    # Omit `shared` entirely (not even in overrides) to exercise the actual
+    # NodeDB column default, not just an explicit False -- a real new node
+    # created by ingest never sets `shared` at insert time.
+    with db.session_scope() as session:
+        session.add(NodeDB(
+            id=str(uuid.uuid4()), user_id=OWNER_ID, type="webpage",
+            title="Default node", url="https://example.com/b", status="done",
+            tags=[], node_meta={}, created_at=datetime.utcnow(),
+        ))
+
+    result = _run(landing_recent_drops())
+    import json
+    drops = json.loads(result.body)["drops"]
+
+    assert len(drops) == 1
+    assert drops[0]["title"] == "Shared node"
 
 
 def test_endpoint_orders_newest_first_and_respects_limit(db):

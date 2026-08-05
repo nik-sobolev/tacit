@@ -183,6 +183,10 @@ class NodeDB(Base):
     node_meta = Column(JSON, default=dict)
     created_at = Column(DateTime, default=datetime.utcnow)
     processed_at = Column(DateTime, nullable=True)
+    # Explicit opt-in only -- status=="done" means "finished processing", not
+    # "safe to publish". Never treat status alone as a sharing signal (see the
+    # "Fresh off the canvas" landing board, the one place this is read).
+    shared = Column(Boolean, default=False)
 
 
 class EdgeDB(Base):

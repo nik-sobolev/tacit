@@ -138,6 +138,16 @@
     border-color: var(--tacit-clay-ink);
     color: var(--tacit-clay-ink);
 }
+.detail-action-btn.active {
+    background: var(--tacit-clay);
+    border-color: var(--tacit-clay);
+    color: var(--tacit-on-accent);
+}
+.detail-action-btn.active:hover {
+    background: var(--tacit-clay-bright);
+    border-color: var(--tacit-clay-bright);
+    color: var(--tacit-on-accent);
+}
 .detail-url:hover,
 .related-icon,
 .detail-key-points li::before,
