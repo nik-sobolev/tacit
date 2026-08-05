@@ -5,6 +5,7 @@ import html
 import json
 import httpx
 import structlog
+from sqlalchemy import text
 from fastapi import FastAPI, Request, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -1459,8 +1460,17 @@ def _migrate_add_user_id_to_contexts():
                     conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {col}"))
                     conn.commit()
                     logger.info("migrated_column_added", table=table, col=col)
-            except Exception:
-                pass  # Column already exists
+            except Exception as e:
+                # "already exists"/"duplicate column" is the expected no-op on every
+                # deploy after the one that added a given column -- anything else is
+                # a real failure. The previous bare `except: pass` swallowed BOTH
+                # cases with zero log output, which is exactly how the 2026-08-05
+                # incident stayed invisible even after the connection-per-statement
+                # fix: nothing here proved the "shared" column ever actually got
+                # created, or told us why not.
+                msg = str(e).lower()
+                if "already exists" not in msg and "duplicate column" not in msg:
+                    logger.warning("migrate_column_failed", table=table, col=col, error=str(e))
     except Exception as e:
         logger.warning("migrate_schema_failed", error=str(e))
 
