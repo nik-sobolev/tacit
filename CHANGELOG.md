@@ -2,6 +2,17 @@
 
 All notable changes to Tacit are documented here.
 
+## [1.3.0.0] - 2026-08-04
+
+### Added
+- **"Fresh off the canvas" landing page board** — the public marketing page
+  now shows a live, tabbed board (Latest / Creators / Topics) of real cards
+  from the canvas: transcript, summary, tags, and all. Every card links to
+  its public transcript page.
+- **Explicit sharing control.** Nothing appears on the landing board unless
+  you turn it on yourself — a new "Add to landing page" toggle in the card
+  detail panel. Finishing processing never implies public.
+
 ## [1.2.1.0] - 2026-08-03
 
 ### Fixed
