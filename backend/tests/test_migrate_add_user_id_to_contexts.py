@@ -42,10 +42,10 @@ def test_migration_uses_a_fresh_connection_per_alter_table():
     with patch("backend.app.db.database.get_database", return_value=fake_db):
         _migrate_add_user_id_to_contexts()
 
-    # 4 ALTER TABLE attempts in the real function -> 4 independent
+    # 5 ALTER TABLE attempts in the real function -> 5 independent
     # connections. If this ever regresses to one `with db.engine.connect()`
     # wrapping the whole loop, this count collapses to 1 and the test fails.
-    assert connect_call_count == 4, (
+    assert connect_call_count == 5, (
         "migration must open a fresh connection per ALTER TABLE attempt -- "
         "sharing one connection across the loop is the exact bug that broke "
         "production ingestion on 2026-08-05 (see module docstring)"

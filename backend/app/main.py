@@ -5,7 +5,7 @@ import html
 import json
 import httpx
 import structlog
-from sqlalchemy import text
+from sqlalchemy import text, func
 from fastapi import FastAPI, Request, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -335,7 +335,11 @@ async def landing_recent_drops():
         nodes = (
             session.query(NodeDB)
             .filter(NodeDB.user_id == owner_id, NodeDB.status == "done", NodeDB.shared.is_(True))
-            .order_by(NodeDB.created_at.desc())
+            # Ordered by *when it was shared*, not when it was originally
+            # ingested -- an old node shared today must jump to the front.
+            # coalesce to created_at for nodes shared before shared_at existed
+            # (2026-08-06), so they don't all tie at NULL and sort arbitrarily.
+            .order_by(func.coalesce(NodeDB.shared_at, NodeDB.created_at).desc())
             .limit(RECENT_DROPS_LIMIT)
             .all()
         )
@@ -642,7 +646,12 @@ def _node_to_landing_drop(node) -> "dict | None":
         "length": _landing_drop_length(node.type, node_meta),
         "title": title,
         "thumbnail_url": node.thumbnail_url,
-        "when": _format_relative_time(node.processed_at or node.created_at),
+        # Matches the query's sort key (shared_at, falling back for nodes
+        # shared before that column existed) -- otherwise a node bumped to
+        # the front by a fresh share could still display a stale "3w ago"
+        # from whenever it was originally processed, contradicting its own
+        # position in a "Latest" list.
+        "when": _format_relative_time(node.shared_at or node.processed_at or node.created_at),
         "url": _landing_drop_url(node),
     }
 
@@ -1454,6 +1463,7 @@ def _migrate_add_user_id_to_contexts():
             ("contexts", "user_id VARCHAR"),
             ("documents", "user_id VARCHAR"),
             ("nodes", "shared BOOLEAN DEFAULT FALSE"),
+            ("nodes", "shared_at TIMESTAMP"),
         ]:
             try:
                 with db.engine.connect() as conn:

@@ -258,6 +258,60 @@ def test_endpoint_orders_newest_first_and_respects_limit(db):
     assert drops[-1]["id"] == ids_oldest_to_newest[4]  # 20 nodes, newest 16 kept
 
 
+def test_endpoint_orders_by_shared_at_not_created_at(db):
+    """Regression: an old node marked shared today must jump to the front,
+    ahead of a node ingested more recently but shared earlier. Ordering by
+    created_at alone (the bug reported 2026-08-06 -- sharing a node with
+    Garry Tan didn't move it to the top) would get this backwards."""
+    now = datetime.utcnow()
+    old_but_just_shared = _make_node(
+        db, title="Old content, just shared",
+        created_at=now - timedelta(days=30), shared_at=now,
+    )
+    newer_but_shared_earlier = _make_node(
+        db, title="Newer content, shared a while ago",
+        created_at=now - timedelta(days=5), shared_at=now - timedelta(days=10),
+    )
+
+    result = _run(landing_recent_drops())
+    import json
+    drops = json.loads(result.body)["drops"]
+
+    assert [d["id"] for d in drops] == [old_but_just_shared, newer_but_shared_earlier]
+
+
+def test_endpoint_falls_back_to_created_at_when_shared_at_is_null(db):
+    """Nodes shared before shared_at existed (2026-08-06) have shared_at=NULL
+    forever unless re-toggled -- they must still sort sensibly via
+    created_at, not all tie together at the back."""
+    now = datetime.utcnow()
+    older = _make_node(db, title="Older, never re-shared", created_at=now - timedelta(days=2), shared_at=None)
+    newer = _make_node(db, title="Newer, never re-shared", created_at=now - timedelta(days=1), shared_at=None)
+
+    result = _run(landing_recent_drops())
+    import json
+    drops = json.loads(result.body)["drops"]
+
+    assert [d["id"] for d in drops] == [newer, older]
+
+
+def test_when_field_reflects_shared_at_not_processed_at(db):
+    """The displayed "when" must match the sort key -- otherwise a node
+    bumped to the front by a fresh share would still show a stale "weeks
+    ago" from its original processing time, contradicting its own position."""
+    now = datetime.utcnow()
+    node = NodeDB(
+        id=str(uuid.uuid4()), user_id=OWNER_ID, type="webpage",
+        title="Old article, freshly shared", url="https://example.com/x",
+        status="done", shared=True, tags=[], node_meta={},
+        created_at=now - timedelta(days=60),
+        processed_at=now - timedelta(days=60),
+        shared_at=now - timedelta(minutes=5),
+    )
+    drop = _node_to_landing_drop(node)
+    assert drop["when"] == "5m ago"
+
+
 def test_endpoint_returns_empty_drops_on_empty_table(db):
     """Distinct from the DB-error-degrade case -- an empty (but healthy)
     table must also return {"drops": []}, not error."""

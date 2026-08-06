@@ -258,6 +258,13 @@ async def update_node(request: Request, node_id: str, body: NodeUpdateRequest, c
                 node.tags = body.tags
             if body.shared is not None:
                 node.shared = body.shared
+                if body.shared:
+                    # Always refresh on (re-)share, even if it was already
+                    # shared -- this is what the landing board sorts by, so
+                    # re-toggling is how you deliberately bump something back
+                    # to the front. Left untouched on unshare since a hidden
+                    # node's shared_at is never read.
+                    node.shared_at = datetime.utcnow()
             graph_service = request.app.state.graph_service
             return graph_service._node_to_dict(node)
     except HTTPException:

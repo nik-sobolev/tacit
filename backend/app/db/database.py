@@ -187,6 +187,13 @@ class NodeDB(Base):
     # "safe to publish". Never treat status alone as a sharing signal (see the
     # "Fresh off the canvas" landing board, the one place this is read).
     shared = Column(Boolean, default=False)
+    # When `shared` was last flipped True -- the landing board orders by this,
+    # not `created_at`. A node ingested weeks ago that's shared today must
+    # jump to the front; ordering by created_at would leave it buried at
+    # whatever position its original ingest date implies. Nullable because
+    # existing shared nodes predate this column (see the coalesce-to-
+    # created_at fallback in main.py's landing query).
+    shared_at = Column(DateTime, nullable=True)
 
 
 class EdgeDB(Base):
