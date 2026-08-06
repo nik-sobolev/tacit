@@ -94,16 +94,13 @@
   <!-- RECENTLY TRANSCRIBED — BOARD -->
   <section id="recent" style="display:none; position:relative; background:#2B2426; background-image:linear-gradient(rgba(250,243,232,0.05) 1px,transparent 1px),linear-gradient(90deg,rgba(250,243,232,0.05) 1px,transparent 1px); background-size:38px 38px; border-top:1px solid rgba(31,26,27,0.14); border-bottom:1px solid rgba(31,26,27,0.14);">
     <div style="max-width:1320px; margin:0 auto; padding:clamp(48px,7vw,78px) clamp(20px,4vw,40px) clamp(56px,8vw,88px);">
-      <div style="display:flex; align-items:flex-end; justify-content:space-between; gap:28px; flex-wrap:wrap; margin-bottom:clamp(28px,4vw,40px);">
-        <div style="max-width:30em; min-width:0;">
-          <div style="display:flex; align-items:center; gap:10px; margin-bottom:16px;">
-            <svg width="13" height="13" viewBox="0 0 34 34" fill="none" aria-hidden="true" style="display:block; flex:none;"><path d="M3 33 V3 H31 V31 H11 V11 H23 V23 H17.5" stroke="#E0674A" stroke-width="3.6" stroke-linecap="square"></path></svg>
-            <span style="font-family:'IBM Plex Mono',monospace; font-size:11.5px; letter-spacing:0.14em; text-transform:uppercase; color:#B3A9A3;">/ recently transcribed</span>
-          </div>
-          <h2 style="font-family:'Newsreader',serif; font-weight:500; font-size:clamp(28px,4.4vw,40px); line-height:1.08; letter-spacing:-0.01em; margin:0 0 12px; color:#F5EEEA; text-wrap:balance;">Fresh off the canvas.</h2>
-          <p style="font-size:15.5px; line-height:1.55; color:#B3A9A3; margin:0;">Every card below landed as a link and left as a transcript, a summary, and tags. Click any card to read the public transcript.</p>
+      <div style="max-width:30em; min-width:0; margin-bottom:clamp(28px,4vw,40px);">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:16px;">
+          <svg width="13" height="13" viewBox="0 0 34 34" fill="none" aria-hidden="true" style="display:block; flex:none;"><path d="M3 33 V3 H31 V31 H11 V11 H23 V23 H17.5" stroke="#E0674A" stroke-width="3.6" stroke-linecap="square"></path></svg>
+          <span style="font-family:'IBM Plex Mono',monospace; font-size:11.5px; letter-spacing:0.14em; text-transform:uppercase; color:#B3A9A3;">/ recently transcribed</span>
         </div>
-        <div id="tabs" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+        <h2 style="font-family:'Newsreader',serif; font-weight:500; font-size:clamp(28px,4.4vw,40px); line-height:1.08; letter-spacing:-0.01em; margin:0 0 12px; color:#F5EEEA; text-wrap:balance;">Fresh off the canvas.</h2>
+        <p style="font-size:15.5px; line-height:1.55; color:#B3A9A3; margin:0;">Every card below landed as a link and left as a transcript, a summary, and tags. Click any card to read the public transcript.</p>
       </div>
       <div id="groups" style="display:flex; flex-direction:column; gap:clamp(32px,4vw,46px);"></div>
       <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:0.06em; color:#B3A9A3; margin-top:clamp(28px,4vw,38px);">
@@ -113,7 +110,6 @@
   </section>
   <style>
     #recent a.drop:hover { transform: translateY(-4px); box-shadow: 0 20px 44px rgba(31,26,27,0.28); }
-    #recent .tab { cursor: pointer; }
   </style>
   <script>
   (function () {
@@ -122,89 +118,14 @@
     // that Python dict's own comment points back at this file.
     var TYPE_COLOR = { video:'#8E3A2B', article:'#3D6560', social:'#4C57A0', podcast:'#6B6533', note:'#BC4128' };
     var SOURCE_LABEL = { video:'video · transcribed', article:'article · summarized', social:'post · saved', podcast:'audio · transcribed', note:'note · yours' };
-    var MODES = [['latest', 'Latest'], ['creators', 'Creators'], ['topics', 'Topics']];
+    var DROPS_TO_SHOW = 4; // simplified board: always just the last N adds, no tabs/grouping
     var MIN_DROPS_TO_SHOW = 4; // below this the grid looks sparse/broken rather than like a real board
     var CARD_MIN_WIDTH_PX = 248; // fits a 16:9 thumbnail + padding without cropping the title
-    // rank() weights, hours-per-unit so all recency values share one scale.
-    var HOURS_PER_UNIT = { m: 1 / 60, h: 1, d: 24, w: 168 };
-    var RANK_YESTERDAY = 30; // between "a few hours ago" and "2d ago" on the hours scale
-    var RANK_UNKNOWN = 999;  // sorts last -- unparseable `when` strings shouldn't crowd "Today"
     var section = document.getElementById('recent');
-    var tabsEl = document.getElementById('tabs');
     var groupsEl = document.getElementById('groups');
-    if (!section || !tabsEl || !groupsEl) return;
+    if (!section || !groupsEl) return;
 
-    var mode = 'topics';
     var DROPS = [];
-
-    function rank(w) {
-      // Lower = more recent. The mockup's original regex only matched h/d/w,
-      // so "just now" and "Xm ago" (both real outputs of the backend's
-      // _format_relative_time for anything under an hour old) fell through
-      // to the RANK_UNKNOWN catch-all -- brand new drops sorted as the OLDEST
-      // items, landing in "Earlier this week" instead of "Today".
-      if (/just now/i.test(w || '')) return 0;
-      var m = /^(\d+(?:\.\d+)?)\s*([mhdw])/.exec(w || '');
-      if (m) return Number(m[1]) * HOURS_PER_UNIT[m[2]];
-      return /yesterday/i.test(w || '') ? RANK_YESTERDAY : RANK_UNKNOWN;
-    }
-
-    var TODAY_RANK_CUTOFF = 24; // hours -- anything ranked under this is "Today"
-
-    function groupBy(items, key) {
-      // Object.create(null) (not {}) -- a plain {} inherits Object.prototype,
-      // so a creator/topic value equal to "constructor", "toString", etc.
-      // (entirely plausible: an LLM-generated tag or a scraped channel name)
-      // would resolve map[k] to an inherited non-array value and throw on
-      // .push(), which the caller's fetch().catch() swallows as if the
-      // network had failed -- the whole section goes silently blank.
-      // Grouped case-insensitively (trimmed) so "AI Agents" and "ai agents"
-      // don't fragment into two adjacent groups from inconsistent casing at
-      // ingest time, while the displayed title keeps whichever casing was
-      // seen first.
-      var map = Object.create(null);
-      var order = [];
-      items.forEach(function (it) {
-        var raw = it[key];
-        var k = (raw || '').toLowerCase().trim() || raw;
-        if (!map[k]) { map[k] = { title: raw, items: [] }; order.push(k); }
-        map[k].items.push(it);
-      });
-      return order.map(function (k) { return map[k]; });
-    }
-
-    function groupsFor(mode, items) {
-      if (mode === 'latest') {
-        var sorted = items.slice().sort(function (a, b) { return rank(a.when) - rank(b.when); });
-        // Split by an actual recency threshold, not by list position -- a
-        // positional half/half split mislabels a same-hour ingest batch as
-        // half "Today" half "Earlier this week", and mislabels a quiet
-        // account's 5-day-old newest item as "Today". Same failure mode the
-        // rank() fix addressed (looks right on evenly-spaced mockup data,
-        // wrong on real clumpy data), just one level up in this function.
-        var today = sorted.filter(function (it) { return rank(it.when) < TODAY_RANK_CUTOFF; });
-        var earlier = sorted.filter(function (it) { return rank(it.when) >= TODAY_RANK_CUTOFF; });
-        var out = [];
-        if (today.length) out.push({ title: 'Today', items: today });
-        if (earlier.length) out.push({ title: 'Earlier this week', items: earlier });
-        return out;
-      }
-      var groups = groupBy(items, mode === 'creators' ? 'creator' : 'topic');
-      if (mode === 'creators') {
-        groups.sort(function (a, b) { return b.items.length - a.items.length; });
-        var many = groups.filter(function (g) { return g.items.length > 1; });
-        var rest = groups.filter(function (g) { return g.items.length === 1; })
-          .reduce(function (acc, g) { return acc.concat(g.items); }, []);
-        var buckets = [];
-        if (rest.length) {
-          var h = Math.ceil(rest.length / 2);
-          buckets.push({ title: 'One drop each', items: rest.slice(0, h) });
-          if (rest.length > h) buckets.push({ title: 'One drop each (cont.)', items: rest.slice(h) });
-        }
-        groups = many.concat(buckets);
-      }
-      return groups;
-    }
 
     function styleEl(el, css) { el.style.cssText = css; return el; }
 
@@ -266,47 +187,12 @@
       return link;
     }
 
-    function buildGroup(group) {
-      var header = styleEl(document.createElement('div'),
-        'display:flex; align-items:baseline; gap:14px; border-bottom:1px solid rgba(250,243,232,0.18); padding-bottom:10px; margin-bottom:18px;');
-      var title = styleEl(document.createElement('span'),
-        "font-family:'IBM Plex Mono',monospace; font-size:12px; font-weight:500; letter-spacing:0.12em; text-transform:uppercase; color:#F5EEEA;");
-      title.textContent = group.title;
-      var spacer = styleEl(document.createElement('span'), 'flex:1; height:1px;');
-      var count = styleEl(document.createElement('span'),
-        "font-family:'IBM Plex Mono',monospace; font-size:10.5px; letter-spacing:0.06em; color:#B3A9A3; white-space:nowrap;");
-      count.textContent = group.items.length + (group.items.length === 1 ? ' drop' : ' drops');
-      header.appendChild(title);
-      header.appendChild(spacer);
-      header.appendChild(count);
-
+    function render() {
+      groupsEl.innerHTML = '';
       var grid = styleEl(document.createElement('div'),
         'display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,' + CARD_MIN_WIDTH_PX + 'px),1fr)); gap:18px;');
-      group.items.forEach(function (it) { grid.appendChild(buildCard(it)); });
-
-      var wrap = document.createElement('div');
-      wrap.appendChild(header);
-      wrap.appendChild(grid);
-      return wrap;
-    }
-
-    function render() {
-      tabsEl.innerHTML = '';
-      MODES.forEach(function (m) {
-        var on = m[0] === mode;
-        var btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'tab';
-        btn.dataset.mode = m[0];
-        btn.textContent = m[1];
-        styleEl(btn, "font-family:'IBM Plex Mono',monospace; font-size:11.5px; letter-spacing:0.1em; text-transform:uppercase; padding:9px 14px; border-radius:2px; transition:border-color 150ms cubic-bezier(0.4,0,0.2,1), color 150ms, background 150ms; background:" +
-          (on ? '#BC4128' : 'transparent') + '; color:' + (on ? '#FDF4EE' : '#B3A9A3') + '; border:1px solid ' + (on ? '#BC4128' : 'rgba(250,243,232,0.22)') + ';');
-        btn.addEventListener('click', function () { mode = m[0]; render(); });
-        tabsEl.appendChild(btn);
-      });
-
-      groupsEl.innerHTML = '';
-      groupsFor(mode, DROPS).forEach(function (g) { groupsEl.appendChild(buildGroup(g)); });
+      DROPS.slice(0, DROPS_TO_SHOW).forEach(function (it) { grid.appendChild(buildCard(it)); });
+      groupsEl.appendChild(grid);
     }
 
     fetch('/api/landing/recent-drops')
