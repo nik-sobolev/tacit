@@ -423,6 +423,13 @@ Rules:
                 query = query.filter(NodeDB.user_id == user_id)
             if types:
                 query = query.filter(NodeDB.type.in_(types))
+            # Newest first -- the canvas has no other ordering guarantee, and the
+            # mobile view (a real DOM-ordered flex list, not free-form like
+            # desktop) depends on this being correct, not incidental. nullslast()
+            # because created_at has no NOT NULL constraint and Postgres's default
+            # NULLS FIRST on DESC would otherwise shove a null-timestamp row to
+            # the very top.
+            query = query.order_by(NodeDB.created_at.desc().nullslast())
             nodes = query.all()
 
             node_ids = {n.id for n in nodes}

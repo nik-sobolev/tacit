@@ -756,7 +756,13 @@ function renderGraph(data) {
     // Create cards for all nodes
     data.nodes.forEach(node => {
         if (!nodeElements[node.id]) {
-            createCard(node);
+            // append: true -- the API now guarantees newest-first order (see
+            // graph_service.get_graph()'s order_by), so appending each card in
+            // that order naturally lands newest-at-top on mobile. Single
+            // live-add call sites (ingest, image upload, chat actions, etc.)
+            // don't pass this -- each of those really is the one newest node,
+            // not part of a pre-sorted batch, so they still need to prepend.
+            createCard(node, { append: true });
         } else {
             updateCardContent(node.id, node);
         }
@@ -769,14 +775,15 @@ function renderGraph(data) {
     // Draw edges
     drawEdges(data.edges);
 
-    // Land at the top (= newest, since createCard() prepends on mobile)
-    // instead of wherever the browser happened to leave scroll position.
+    // Land at the top (= newest, since the API returns newest-first and we
+    // append in that order) instead of wherever the browser happened to
+    // leave scroll position.
     if (isMobile()) document.getElementById('canvasViewport').scrollTop = 0;
 }
 
 // ==================== CARDS ====================
 
-function createCard(node) {
+function createCard(node, { append = false } = {}) {
     const card = document.createElement('div');
     card.className = `canvas-card card-${node.type}`;
     card.dataset.nodeId = node.id;
@@ -825,11 +832,16 @@ function createCard(node) {
 
     // Mobile is a real DOM-ordered flex list (see the max-width:768px CSS
     // rules on #canvasSurface), not the desktop free-form canvas — insertion
-    // order IS visual order there. Prepending means newest lands on top,
-    // both for live new-node creation and (since every renderGraph() card
-    // goes through here too) for the initial load's oldest-first API order.
+    // order IS visual order there. renderGraph()'s bulk load passes
+    // append:true and relies on the API's newest-first order; every other
+    // (single new node) call site prepends, since that one node is always
+    // the newest thing on the canvas regardless of API order.
     const surface = document.getElementById('canvasSurface');
-    if (isMobile()) surface.prepend(card); else surface.appendChild(card);
+    if (isMobile()) {
+        append ? surface.appendChild(card) : surface.prepend(card);
+    } else {
+        surface.appendChild(card);
+    }
     nodeElements[node.id] = card;
 }
 
@@ -2997,6 +3009,7 @@ function updateEmptyState(nodeCount) {
 
 function initCategorySidebar() {
     document.getElementById('autoArrangeBtn').addEventListener('click', autoArrangeByCategory);
+    document.getElementById('autoArrangeByDateBtn').addEventListener('click', autoArrangeByDate);
     document.getElementById('showAllBtn').addEventListener('click', clearCategoryFilter);
 }
 
@@ -3211,6 +3224,42 @@ function autoArrangeByCategory() {
 
     setTimeout(() => drawEdges(graphData.edges), 600);
     showToast('Arranged by category', 'success');
+}
+
+function autoArrangeByDate() {
+    if (isMobile()) return;
+    document.querySelectorAll('.cluster-label').forEach(el => el.remove()); // clear labels left over from a prior "by category" arrange
+
+    const sorted = [...graphData.nodes].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)); // newest first
+    const cardW = 280, cardH = 320, gap = 20, cols = 4;
+
+    sorted.forEach((node, i) => {
+        const nx = 60 + (i % cols) * (cardW + gap);
+        const ny = 60 + Math.floor(i / cols) * (cardH + gap);
+        const card = nodeElements[node.id];
+        if (!card) return;
+        card.style.transition = 'left 0.5s ease, top 0.5s ease, transform 0.5s ease';
+        card.style.left = nx + 'px';
+        card.style.top = ny + 'px';
+        card.style.transform = '';
+        setTimeout(() => { card.style.transition = ''; }, 600);
+        saveNodePosition(node.id, nx, ny);
+        node.canvas_x = nx; node.canvas_y = ny;
+    });
+
+    setTimeout(() => {
+        const rows = Math.ceil(sorted.length / cols);
+        const totalW = 60 + cols * (cardW + gap);
+        const totalH = 60 + rows * (cardH + gap);
+        const vp = document.getElementById('canvasViewport');
+        canvasScale = Math.min(vp.clientWidth / totalW, vp.clientHeight / totalH, 1.0);
+        canvasX = 0;
+        canvasY = 0;
+        applyTransform();
+    }, 620);
+
+    setTimeout(() => drawEdges(graphData.edges), 600);
+    showToast('Arranged by date', 'success');
 }
 
 // ==================== PROACTIVE INSIGHTS ====================

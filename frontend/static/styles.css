@@ -353,6 +353,10 @@ body {
     text-transform: uppercase;
     letter-spacing: 0.5px;
 }
+.sidebar-actions {
+    display: flex;
+    gap: 4px;
+}
 .sidebar-btn {
     background: transparent;
     border: none;
