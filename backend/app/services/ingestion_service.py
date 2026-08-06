@@ -9,7 +9,7 @@ import structlog
 from concurrent.futures import ThreadPoolExecutor
 from typing import Dict, Any, Optional
 from datetime import datetime
-from urllib.parse import urlparse
+from urllib.parse import urlparse, parse_qs
 
 import httpx
 import time
@@ -58,6 +58,29 @@ def detect_url_type(url: str) -> str:
     if host in ("open.spotify.com", "spotify.com") or "spotify.com" in host:
         return "podcast"
     return "webpage"
+
+
+def normalize_url(url: str) -> str:
+    """Canonical form for duplicate comparison -- mirrors frontend/static/app.js's
+    normalizeUrl() exactly (youtu.be/watch?v= variants collapse to the same
+    canonical youtube.com/watch?v= form, trailing slash stripped, lowercased).
+    Kept in sync deliberately: server-side dedup (ingest.py, engine.py's chat
+    ingest_url tool) used to do plain exact-string matching, which let the
+    same video slip past as a "new" node if pasted in a different URL shape
+    than the one already on the canvas."""
+    try:
+        parsed = urlparse(url)
+        host = parsed.netloc.lower()
+        if "youtube.com" in host:
+            qs = parse_qs(parsed.query)
+            if "v" in qs:
+                return f"https://www.youtube.com/watch?v={qs['v'][0]}"
+        if "youtu.be" in host:
+            vid = parsed.path.lstrip("/").split("/")[0]
+            return f"https://www.youtube.com/watch?v={vid}"
+        return (parsed.scheme + "://" + parsed.netloc + parsed.path).lower().rstrip("/")
+    except Exception:
+        return url.lower().rstrip("/")
 
 
 # Content types whose extraction is deferred to a background step after

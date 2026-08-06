@@ -356,6 +356,9 @@ body {
 .sidebar-actions {
     display: flex;
     gap: 4px;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--border-subtle);
+    flex-shrink: 0;
 }
 .sidebar-btn {
     background: transparent;
@@ -367,6 +370,7 @@ body {
     cursor: pointer;
     padding: 4px 8px;
     border-radius: 4px;
+    white-space: nowrap;
     transition: background 0.15s, color 0.15s;
 }
 .sidebar-btn:hover { background: var(--surface-hover); color: var(--text); }

@@ -548,6 +548,26 @@ function scrollToNode(node) {
     applyTransform();
 }
 
+// Brief visual "here it is" cue -- pans/scrolls to the node then pulses its
+// card for 1.5s. Shared by both the duplicate-detection flow (an existing
+// node) and new-node creation (so a card landing off the current viewport,
+// or just lost among many others, is never invisible to the user).
+function pulseToNode(nodeId) {
+    const node = graphData.nodes.find(n => n.id === nodeId);
+    if (!node) return;
+    scrollToNode(node);
+    const card = nodeElements[nodeId];
+    if (card) {
+        card.classList.add('card-highlight-pulse');
+        setTimeout(() => card.classList.remove('card-highlight-pulse'), 1500);
+    }
+}
+
+function flagDuplicateOnCanvas(nodeId) {
+    showToast('Already on your canvas', 'error');
+    pulseToNode(nodeId);
+}
+
 // ==================== GRAPH LOADING ====================
 //
 // Three-state load machine (see design_handoff_canvas_loading/README.md for
@@ -1073,13 +1093,7 @@ async function submitUrl(overrideX, overrideY) {
         if (existingNode) {
             const isFailed = existingNode.status === 'error' || (existingNode.title && existingNode.title.includes('Content Unavailable'));
             if (!isFailed) {
-                showToast('Already on your canvas', 'error');
-                scrollToNode(existingNode);
-                const existingCard = nodeElements[existingNode.id];
-                if (existingCard) {
-                    existingCard.classList.add('card-highlight-pulse');
-                    setTimeout(() => existingCard.classList.remove('card-highlight-pulse'), 1500);
-                }
+                flagDuplicateOnCanvas(existingNode.id);
                 return;
             }
             // Failed node — silently remove from canvas so it gets re-processed
@@ -1119,16 +1133,7 @@ async function submitUrl(overrideX, overrideY) {
 
         // Layer 2: backend safety net — duplicate returned from DB
         if (data.duplicate) {
-            showToast('Already on your canvas', 'error');
-            const dupNode = graphData.nodes.find(n => n.id === data.node_id);
-            if (dupNode) {
-                scrollToNode(dupNode);
-                const dupCard = nodeElements[data.node_id];
-                if (dupCard) {
-                    dupCard.classList.add('card-highlight-pulse');
-                    setTimeout(() => dupCard.classList.remove('card-highlight-pulse'), 1500);
-                }
-            }
+            flagDuplicateOnCanvas(data.node_id);
             return;
         }
 
@@ -1149,6 +1154,7 @@ async function submitUrl(overrideX, overrideY) {
         createCard(placeholderNode);
         graphData.nodes.push(placeholderNode);
         updateEmptyState(graphData.nodes.length);
+        pulseToNode(placeholderNode.id); // make sure the new card is impossible to miss
 
         // Poll for completion
         pollNodeStatus(data.node_id);
@@ -2756,6 +2762,9 @@ async function sendMessage() {
                 if (action.type === 'focus_nodes') {
                     focusCanvasNodes(action.node_ids || []);
                 }
+                if (action.type === 'duplicate_found') {
+                    flagDuplicateOnCanvas(action.node_id);
+                }
                 if (action.type === 'node_created') {
                     if (nodeElements[action.node_id]) continue;
                     const node = {
@@ -2774,6 +2783,7 @@ async function sendMessage() {
                     createCard(node);
                     graphData.nodes.push(node);
                     updateEmptyState(graphData.nodes.length);
+                    pulseToNode(node.id);
                     if (action.node_type === 'note' && document.getElementById('chatPanel').classList.contains('notes-mode')) {
                         setTimeout(loadNotesList, 500);
                     }
@@ -2794,6 +2804,7 @@ async function sendMessage() {
                     createCard(placeholderNode);
                     graphData.nodes.push(placeholderNode);
                     updateEmptyState(graphData.nodes.length);
+                    pulseToNode(placeholderNode.id);
                     pollNodeStatus(action.node_id);
                     if (action.node_type === 'note' && document.getElementById('chatPanel').classList.contains('notes-mode')) {
                         setTimeout(loadNotesList, 500);

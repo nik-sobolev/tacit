@@ -11,7 +11,7 @@ from anthropic import Anthropic, APIStatusError
 
 from .config import TacitConfig
 from ..services.vector_service import VectorService
-from ..services.ingestion_service import DEFERRED_EXTRACTION_TYPES
+from ..services.ingestion_service import DEFERRED_EXTRACTION_TYPES, normalize_url
 from ..models.chat import ChatMode
 from ..db.database import get_database, ConversationDB, MessageDB, NodeDB, EdgeDB, PersonDB, ContextDB, DocumentDB, filter_owned_ids
 
@@ -1283,8 +1283,14 @@ The user is looking for specific information from their knowledge base.
             host = urlparse(url).netloc.lower().replace("www.", "")
 
             with self.db.session_scope() as s:
-                existing = s.query(NodeDB).filter_by(url=url, user_id=self._current_user_id).first()
+                target = normalize_url(url)
+                existing = next(
+                    (n for n in s.query(NodeDB).filter_by(user_id=self._current_user_id).filter(NodeDB.url.isnot(None))
+                     if normalize_url(n.url) == target),
+                    None,
+                )
                 if existing:
+                    actions.append({"type": "duplicate_found", "node_id": existing.id})
                     return {
                         "duplicate": True,
                         "node_id": existing.id,

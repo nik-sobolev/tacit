@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from ..db.database import get_database, NodeDB
 from ..core.auth import get_current_user
 from ..core.entitlements import check_and_reserve, record_action
-from ..services.ingestion_service import DEFERRED_EXTRACTION_TYPES, DEFERRED_EXTRACTION_EXECUTOR
+from ..services.ingestion_service import DEFERRED_EXTRACTION_TYPES, DEFERRED_EXTRACTION_EXECUTOR, normalize_url
 
 # process_node() runs in a background thread with no persistence or resume —
 # a server restart (e.g. a deploy) mid-processing orphans the node forever at
@@ -46,9 +46,17 @@ async def ingest_url(request: Request, body: IngestRequest, current_user: dict =
     # exists to record the action for shadow-mode validation before cutover.
     check_and_reserve(user_id, "save")
 
-    # Per-user duplicate check
+    # Per-user duplicate check -- compared via normalize_url() (not exact string
+    # match) so youtu.be/watch?v= variants of the same video are caught too.
+    # No index on NodeDB.url, so this scans this user's url'd nodes in Python
+    # rather than trying to push normalization into SQL.
     with db.session_scope() as dup_session:
-        existing = dup_session.query(NodeDB).filter_by(url=body.url, user_id=user_id).first()
+        target = normalize_url(body.url)
+        existing = next(
+            (n for n in dup_session.query(NodeDB).filter_by(user_id=user_id).filter(NodeDB.url.isnot(None))
+             if normalize_url(n.url) == target),
+            None,
+        )
         if existing:
             stuck_processing = (
                 existing.status == "processing"

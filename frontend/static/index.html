@@ -26,7 +26,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/styles.css?v=14">
+    <link rel="stylesheet" href="/static/styles.css?v=15">
     <link rel="stylesheet" href="/static/tacit-clay.css">
     <link rel="stylesheet" href="/static/profile-modal-clay.css">
     <script>window.CLERK_PUBLISHABLE_KEY = "pk_live_Y2xlcmsudHJ5dGFjaXQuYXBwJA";</script>
@@ -249,10 +249,10 @@
     <aside id="categorySidebar" class="category-sidebar">
         <div class="sidebar-header">
             <span class="sidebar-title">Categories</span>
-            <div class="sidebar-actions">
-                <button id="autoArrangeBtn" class="sidebar-btn">By category</button>
-                <button id="autoArrangeByDateBtn" class="sidebar-btn">By date</button>
-            </div>
+        </div>
+        <div class="sidebar-actions">
+            <button id="autoArrangeBtn" class="sidebar-btn">By category</button>
+            <button id="autoArrangeByDateBtn" class="sidebar-btn">By date</button>
         </div>
         <div id="categoryList" class="category-list"></div>
         <button id="showAllBtn" class="show-all-btn">Show All</button>
@@ -302,7 +302,7 @@
 
     <!-- Markdown -->
     <script src="https://cdn.jsdelivr.net/npm/marked@11.1.1/marked.min.js"></script>
-    <script src="/static/app.js?v=49"></script>
+    <script src="/static/app.js?v=50"></script>
     <script>
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('/static/sw.js').catch(() => {});
