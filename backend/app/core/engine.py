@@ -860,11 +860,24 @@ The user is looking for specific information from their knowledge base.
         {
             "name": "arrange_canvas",
             "description": (
-                "Auto-arrange all cards on the canvas into tidy category groups. "
-                "Call this when the user says 'arrange', 'clean', 'clean up', 'tidy', "
-                "'organize my canvas', 'sort by category', etc."
+                "Auto-arrange all cards on the canvas, either grouped by category or "
+                "ordered by date. Call this when the user says 'arrange', 'clean', "
+                "'clean up', 'tidy', 'organize my canvas', 'sort by category', "
+                "'order by date', 'sort these by when I added them', etc. If the "
+                "request doesn't say how (e.g. just 'arrange' or 'clean up'), default "
+                "mode to 'date'."
             ),
-            "input_schema": {"type": "object", "properties": {}, "required": []}
+            "input_schema": {
+                "type": "object",
+                "properties": {
+                    "mode": {
+                        "type": "string",
+                        "enum": ["date", "category"],
+                        "description": "'date' orders newest-first by when each card was added (the default when unspecified); 'category' groups cards by their category."
+                    }
+                },
+                "required": []
+            }
         },
         {
             "name": "chaos_canvas",
@@ -1401,8 +1414,9 @@ The user is looking for specific information from their knowledge base.
             }
 
         if name == "arrange_canvas":
-            actions.append({"type": "arrange_canvas"})
-            return {"success": True, "message": "Arranging canvas by category."}
+            mode = inputs.get("mode") or "date"
+            actions.append({"type": "arrange_canvas", "mode": mode})
+            return {"success": True, "message": f"Arranging canvas by {mode}."}
 
         if name == "chaos_canvas":
             return self._execute_chaos_canvas(actions, user_id=getattr(self, "_current_user_id", None))

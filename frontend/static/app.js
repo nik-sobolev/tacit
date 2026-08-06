@@ -2748,7 +2748,7 @@ async function sendMessage() {
                     updateEmptyState(graphData.nodes.length);
                 }
                 if (action.type === 'arrange_canvas') {
-                    autoArrangeByCategory();
+                    if (action.mode === 'category') autoArrangeByCategory(); else autoArrangeByDate();
                 }
                 if (action.type === 'chaos_canvas') {
                     triggerCanvasChaos(action.positions || []);
@@ -3156,7 +3156,7 @@ function triggerCanvasChaos(positions) {
 }
 
 function autoArrangeByCategory() {
-    if (isMobile()) return;
+    if (isMobile()) { mobileReorderByCategory(); return; }
     const groups = {};
     graphData.nodes.forEach(node => {
         const cat = (node.metadata && node.metadata.category) || 'Uncategorized';
@@ -3227,7 +3227,7 @@ function autoArrangeByCategory() {
 }
 
 function autoArrangeByDate() {
-    if (isMobile()) return;
+    if (isMobile()) { mobileReorderByDate(); return; }
     document.querySelectorAll('.cluster-label').forEach(el => el.remove()); // clear labels left over from a prior "by category" arrange
 
     const sorted = [...graphData.nodes].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)); // newest first
@@ -3260,6 +3260,40 @@ function autoArrangeByDate() {
 
     setTimeout(() => drawEdges(graphData.edges), 600);
     showToast('Arranged by date', 'success');
+}
+
+// Mobile has no free-form x/y canvas to reposition -- it's a real DOM-ordered
+// flex list (see the max-width:768px CSS on #canvasSurface), so "arrange"
+// there means reordering the existing cards in place, not moving them.
+// appendChild() on an already-attached element MOVES it rather than
+// duplicating it, which is exactly what's needed here.
+function mobileReorderByDate() {
+    const surface = document.getElementById('canvasSurface');
+    [...graphData.nodes]
+        .sort((a, b) => new Date(b.created_at) - new Date(a.created_at)) // newest first
+        .forEach(node => {
+            const card = nodeElements[node.id];
+            if (card) surface.appendChild(card);
+        });
+    document.getElementById('canvasViewport').scrollTop = 0;
+    showToast('Ordered by date', 'success');
+}
+
+function mobileReorderByCategory() {
+    const groups = {};
+    graphData.nodes.forEach(node => {
+        const cat = (node.metadata && node.metadata.category) || 'Uncategorized';
+        (groups[cat] = groups[cat] || []).push(node);
+    });
+    const surface = document.getElementById('canvasSurface');
+    Object.keys(groups).sort().forEach(cat => {
+        groups[cat].forEach(node => {
+            const card = nodeElements[node.id];
+            if (card) surface.appendChild(card);
+        });
+    });
+    document.getElementById('canvasViewport').scrollTop = 0;
+    showToast('Grouped by category', 'success');
 }
 
 // ==================== PROACTIVE INSIGHTS ====================
