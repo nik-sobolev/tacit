@@ -117,6 +117,16 @@ class IngestionService:
     def __init__(self):
         self.db = get_database()
         self._whisper_model = None  # lazy-load
+        # Once loaded, faster-whisper's "base" model sits resident at ~100-150MB
+        # for the rest of the process's life -- confirmed 2026-08-06 as a real
+        # contributor to a production OOM (512MB instance limit): baseline
+        # memory already sat at ~60-65% idle before any Playwright browser
+        # launch even ran, leaving too little headroom. _watchdog_unload_idle_
+        # whisper_model() in main.py frees it after WHISPER_IDLE_UNLOAD_SECONDS
+        # of no use, trading a one-time reload (a few seconds) on the next
+        # transcription for not permanently taxing every other request's
+        # memory budget in between.
+        self._whisper_model_last_used = None
 
     def ingest_url(self, url: str, canvas_x: float = 100.0, canvas_y: float = 100.0, user_id: str = None) -> NodeDB:
         """Main entry point: detect type, extract content, create NodeDB record."""
@@ -899,7 +909,16 @@ class IngestionService:
                 logger.info("loading_whisper_model", model=model_size)
                 self._whisper_model = WhisperModel(model_size, device="cpu", compute_type="int8")
 
-            raw_segments, _ = self._whisper_model.transcribe(audio_path, beam_size=5)
+            # Local var, not just the shared self._whisper_model attribute --
+            # the idle-unload watchdog can null out self._whisper_model out
+            # from under a concurrent call at any point (DEFERRED_EXTRACTION_
+            # EXECUTOR runs up to 4 of these at once); holding our own
+            # reference here means that reassignment can never affect a
+            # transcription already in flight (Python won't collect the
+            # underlying object while this local still references it).
+            model = self._whisper_model
+            self._whisper_model_last_used = time.time()
+            raw_segments, _ = model.transcribe(audio_path, beam_size=5)
             segments_list = [{"start": round(seg.start, 1), "text": seg.text.strip()} for seg in raw_segments]
             text = " ".join(s["text"] for s in segments_list)
             return text, segments_list
@@ -1674,7 +1693,20 @@ class IngestionService:
                         page.wait_for_timeout(3000)
 
                         title = page.title()
-                        html = page.content()
+                        try:
+                            html = page.content()
+                        except Exception as e:
+                            # Confirmed live on reddit.com: a client-side
+                            # redirect/re-navigation can still be in flight
+                            # the instant content() is called, which Playwright
+                            # surfaces as this specific error rather than
+                            # waiting it out. One more short settle usually
+                            # clears it; anything else re-raises unchanged.
+                            if "navigating and changing the content" not in str(e):
+                                raise
+                            page.wait_for_timeout(2000)
+                            title = page.title()
+                            html = page.content()
                     finally:
                         # Must always run — a goto() timeout or any other exception
                         # here previously left the Chromium process running forever,

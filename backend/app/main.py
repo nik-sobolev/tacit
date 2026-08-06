@@ -1375,6 +1375,7 @@ async def startup_event():
     threading.Thread(target=_backfill_node_user_ids, daemon=True).start()
     threading.Thread(target=_process_pending_nodes, daemon=True).start()
     threading.Thread(target=_watchdog_stuck_nodes, daemon=True).start()
+    threading.Thread(target=_watchdog_unload_idle_whisper_model, daemon=True).start()
 
 
 def _watchdog_stuck_nodes():
@@ -1401,6 +1402,52 @@ def _watchdog_stuck_nodes():
         except Exception as e:
             logger.error("watchdog_error", error=str(e))
         time.sleep(300)  # Check every 5 minutes
+
+
+WHISPER_IDLE_UNLOAD_SECONDS = 300  # 5 minutes
+
+
+def _watchdog_unload_idle_whisper_model():
+    """Free ingestion_service's cached faster-whisper model after it's sat
+    idle for a while.
+
+    Production incident 2026-08-06: the instance (512MB limit) OOM-crashed
+    mid-extraction. Once loaded (first tweet/TikTok needing local audio
+    transcription), the whisper model stays resident on the IngestionService
+    instance forever -- ~100-150MB permanently taken out of every other
+    request's headroom, for a feature most requests never touch. Freeing it
+    after idle time trades a one-time few-second reload on the next
+    transcription for not taxing the baseline the rest of the time.
+
+    Reading/nulling self._whisper_model here while another thread might be
+    mid-transcribe is safe: _transcribe() takes its own local reference
+    before starting, so reassigning the attribute here can't affect a call
+    already in flight (see its comment) -- worst case is a redundant reload
+    if a new call's `is None` check races this exact instant, never a crash."""
+    import time
+    time.sleep(60)  # let startup settle before the first check
+    while True:
+        try:
+            _maybe_unload_idle_whisper_model(ingestion_service)
+        except Exception as e:
+            logger.error("watchdog_unload_idle_whisper_model_error", error=str(e))
+        time.sleep(60)  # Check every minute
+
+
+def _maybe_unload_idle_whisper_model(service, now: float = None) -> bool:
+    """Core check for _watchdog_unload_idle_whisper_model(), split out so it's
+    testable without fighting the wrapper's infinite loop. Returns True if it
+    unloaded the model, False otherwise (nothing loaded, or not idle long
+    enough yet)."""
+    import time
+    now = now if now is not None else time.time()
+    model = service._whisper_model
+    last_used = service._whisper_model_last_used
+    if model is not None and last_used is not None and (now - last_used) > WHISPER_IDLE_UNLOAD_SECONDS:
+        service._whisper_model = None
+        logger.info("whisper_model_unloaded_idle", idle_seconds=int(now - last_used))
+        return True
+    return False
 
 
 def _recover_stuck_nodes():
