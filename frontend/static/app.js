@@ -795,7 +795,13 @@ function createCard(node) {
 
     // Drag events
     card.addEventListener('mousedown', (e) => {
-        if (e.target.classList.contains('card-delete-btn')) return;
+        // .closest(), not classList.contains(e.target) -- a click can land on
+        // a descendant of the button (e.g. an icon), not just the button
+        // element itself, and classList.contains() only ever checked the
+        // exact element clicked. That mismatch silently broke delete: a
+        // mousedown that should have been ignored here instead started a
+        // drag, and the paired click handler below never called deleteNode.
+        if (e.target.closest('.card-delete-btn')) return;
         isDraggingCard = true;
         dragCard = card;
         const rect = card.getBoundingClientRect();
@@ -808,7 +814,7 @@ function createCard(node) {
 
     // Click to open detail (only if not dragged)
     card.addEventListener('click', (e) => {
-        if (e.target.classList.contains('card-delete-btn')) {
+        if (e.target.closest('.card-delete-btn')) {
             deleteNode(node.id, card);
             return;
         }
@@ -877,7 +883,7 @@ function buildCardHTML(node) {
             <span class="card-type-icon">${typeIcon}</span>
             <span class="card-type-label">${typeLabel}</span>
             ${category ? `<span class="card-category" style="background:${categoryColor(category)}22;color:${categoryColor(category)}">${escapeHtml(category)}</span>` : ''}
-            <button class="card-delete-btn" title="Delete"><svg class="tacit-icon" width="16" height="16" aria-hidden="true"><use href="/static/icons.svg#tacit-trash"></use></svg></button>
+            <button class="card-delete-btn" title="Delete">✕</button>
         </div>
         ${thumbHTML}
         <div class="card-body">
