@@ -113,6 +113,23 @@
   </section>
   <style>
     #recent a.drop:hover { transform: translateY(-4px); box-shadow: 0 20px 44px rgba(31,26,27,0.28); }
+    /* Entrance animation: cards start invisible and only animate in once
+       #recent scrolls into view (see the IntersectionObserver below) --
+       not on page load, since the section sits below the fold and an
+       animation nobody's looking at is wasted. One-shot, no looping --
+       explicitly not the auto-advancing carousel this board replaced. */
+    #recent a.drop { opacity: 0; }
+    #recent.in-view a.drop {
+      animation: dropIn 0.55s cubic-bezier(0.16,1,0.3,1) both;
+    }
+    @keyframes dropIn {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #recent a.drop { opacity: 1; }
+      #recent.in-view a.drop { animation: none; }
+    }
   </style>
   <script>
   (function () {
@@ -194,8 +211,28 @@
       groupsEl.innerHTML = '';
       var grid = styleEl(document.createElement('div'),
         'display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,' + CARD_MIN_WIDTH_PX + 'px),1fr)); gap:18px;');
-      DROPS.slice(0, DROPS_TO_SHOW).forEach(function (it) { grid.appendChild(buildCard(it)); });
+      DROPS.slice(0, DROPS_TO_SHOW).forEach(function (it, i) {
+        var card = buildCard(it);
+        card.style.animationDelay = (i * 80) + 'ms'; // stagger the entrance
+        grid.appendChild(card);
+      });
       groupsEl.appendChild(grid);
+    }
+
+    // Trigger the entrance animation once, only when the board actually
+    // scrolls into view -- it sits well below the fold, so animating on
+    // page load would run unseen before the visitor ever scrolls there.
+    function animateInWhenVisible() {
+      if (!('IntersectionObserver' in window)) { section.classList.add('in-view'); return; }
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            section.classList.add('in-view');
+            observer.disconnect();
+          }
+        });
+      }, { threshold: 0.15 });
+      observer.observe(section);
     }
 
     fetch('/api/landing/recent-drops')
@@ -205,6 +242,7 @@
         if (DROPS.length < MIN_DROPS_TO_SHOW) return; // leave hidden -- a sparse board looks broken
         render();
         section.style.display = '';
+        animateInWhenVisible();
       })
       .catch(function () { /* stay hidden on network error */ });
   })();
