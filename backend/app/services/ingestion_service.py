@@ -723,7 +723,16 @@ class IngestionService:
         compatibility; pass a specific account's opts (from
         _x_cookie_accounts()) to check that one instead.
 
-        Returns one of: "not_configured", "missing_auth_cookie", "expired", "ok".
+        The local checks above (file present, has an auth cookie, not past
+        its recorded expiry) can't catch a session X revoked server-side —
+        confirmed live 2026-08-06: this reported "ok" for both configured
+        accounts while every real tweet extraction failed with "Could not
+        authenticate you" from X's GraphQL API. A revoked session's cookie
+        file looks identical to a valid one; only asking X actually proves
+        it. So once the cheap local checks pass, this makes one live request
+        with those cookies before calling it "ok".
+
+        Returns one of: "not_configured", "missing_auth_cookie", "expired", "revoked", "ok".
         """
         cookies_opts = cookies_opts if cookies_opts is not None else self._x_cookies_opts()
         if not cookies_opts.get("cookiefile"):
@@ -739,7 +748,42 @@ class IngestionService:
         if auth_cookie["expires"] > 0 and auth_cookie["expires"] < time.time():
             return "expired"
 
+        if self._x_cookie_session_rejected(cookies_opts):
+            return "revoked"
+
         return "ok"
+
+    def _x_cookie_session_rejected(self, cookies_opts: dict) -> bool:
+        """True if X's GraphQL API actively rejects this cookie file right now.
+
+        Queries X_HEALTH_CHECK_TWEET_ID (a permanent, real, never-deleted
+        tweet) with the cookies attached. If X responds "Could not
+        authenticate you" for content that definitely exists, the session
+        itself is the problem — not the content, not a transient blip. Any
+        OTHER failure (network error, rate limit, X being down) is NOT
+        treated as revoked, since misreporting a transient issue as a dead
+        session would send someone re-exporting cookies that were never the
+        problem. Bounded by a short socket timeout so a hung request can't
+        stall a health check that's supposed to be a quick diagnostic."""
+        try:
+            import yt_dlp
+            from yt_dlp.extractor.twitter import TwitterIE
+
+            ydl_opts = {
+                "quiet": True,
+                "no_warnings": True,
+                "socket_timeout": 10,
+                **self._yt_dlp_cookies_opts(),
+                **cookies_opts,
+                **self._yt_dlp_proxy_opts(),
+            }
+            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                ie = TwitterIE()
+                ie.set_downloader(ydl)
+                ie._extract_status(self.X_HEALTH_CHECK_TWEET_ID)
+            return False
+        except Exception as e:
+            return "could not authenticate you" in str(e).lower()
 
     def _x_cookie_health_all(self) -> dict:
         """Per-account health for every configured X account, e.g.
@@ -873,6 +917,10 @@ class IngestionService:
     # Distinct from TWEET_NOT_FOUND_MARKER: the content exists, we just can't
     # read it without X_COOKIES_B64 configured — actionable, not permanent.
     X_LOGIN_REQUIRED_MARKER = "X_LOGIN_REQUIRED:"
+    # @jack's first tweet — permanent, never deleted, real content. Used only
+    # as a canary in _x_cookie_health() to prove a session is actually
+    # accepted by X right now, not to read anything about this tweet itself.
+    X_HEALTH_CHECK_TWEET_ID = "20"
 
     def _extract_tweet(self, url: str) -> Dict[str, Any]:
         """Extract tweet content: full-text (GraphQL, falls back to oEmbed) +
@@ -1303,7 +1351,8 @@ class IngestionService:
             "not_configured": "set X_COOKIES_B64 to enable",
             "missing_auth_cookie": "has no valid session in it — re-export while logged in",
             "expired": "session has expired — re-export and update it",
-            "ok": "looks valid but X still rejected the session — it may have been logged out remotely",
+            "revoked": "X rejected this session live (likely logged out or flagged remotely) — re-export while logged in",
+            "ok": "session checked out as valid but X still rejected this specific request",
         }
         if accounts:
             health_all = self._x_cookie_health_all()
