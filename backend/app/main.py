@@ -25,6 +25,7 @@ from .core.engine import TacitEngine
 from .services.ingestion_service import IngestionService
 from .services.graph_service import GraphService
 from .db.database import DEFAULT_DATA_DIR
+from . import seo_pages
 
 # Configure logging
 structlog.configure(
@@ -241,6 +242,14 @@ Tacit runs in the browser and installs as a PWA. Supported sources: YouTube, Tik
 - [For AI agents](https://www.trytacit.app/AGENTS.md): endpoints for programmatic access to public transcript pages
 - [Sitemap](https://www.trytacit.app/sitemap.xml): public YouTube transcript pages Tacit has indexed
 
+## Guides
+
+- [All guides](https://www.trytacit.app/guides): what Tacit is for and how people use it
+""" + "\n".join(
+        f"- [{p['h1']}]({seo_pages.page_url(p['slug'])}): {p['description']}"
+        for p in seo_pages.PAGES
+    ) + """
+
 ## Examples
 
 - [Public YouTube transcripts](https://www.trytacit.app/yt/{video_id}): human-readable transcript, AI summary, and key points for a YouTube video Tacit has processed — append `?format=md` for raw markdown
@@ -291,7 +300,13 @@ async def sitemap_xml():
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
         "<url><loc>https://www.trytacit.app/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>",
+        f"<url><loc>{seo_pages.SITE}/{seo_pages.GUIDES_SLUG}</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>",
     ]
+    for page in seo_pages.PAGES:
+        parts.append(
+            f"<url><loc>{html.escape(seo_pages.page_url(page['slug']))}</loc>"
+            "<changefreq>monthly</changefreq><priority>0.8</priority></url>"
+        )
     for video_id, title, dt in entries:
         loc = html.escape(f"https://www.trytacit.app/yt/{video_id}/{_slugify(title)}")
         lastmod = f"<lastmod>{dt.strftime('%Y-%m-%d')}</lastmod>" if dt else ""
@@ -1073,6 +1088,35 @@ async def public_node_transcript(node_id: str, slug: str = ""):
     canonical_url = f"https://www.trytacit.app/s/{node_id}/{_slugify(data['title'])}"
     md_url = f"https://www.trytacit.app/t/{node_id}"
     return HTMLResponse(build_transcript_html(data, canonical_url, md_url))
+
+
+def _seo_page_handler(page: dict):
+    async def handler():
+        return HTMLResponse(
+            seo_pages.build_seo_page_html(page),
+            headers={"Cache-Control": "public, max-age=3600"},
+        )
+    return handler
+
+
+# Keyword landing pages (second brain, bookmarking, copy and post, ...) — one
+# URL per search term. Content and the SEO rationale live in seo_pages.py.
+for _page in seo_pages.PAGES:
+    app.add_api_route(
+        f"/{_page['slug']}",
+        _seo_page_handler(_page),
+        methods=["GET", "HEAD"],
+        response_class=HTMLResponse,
+        include_in_schema=False,
+    )
+
+
+@app.api_route(f"/{seo_pages.GUIDES_SLUG}", methods=["GET", "HEAD"], response_class=HTMLResponse, include_in_schema=False)
+async def seo_guides_hub():
+    return HTMLResponse(
+        seo_pages.build_guides_hub_html(),
+        headers={"Cache-Control": "public, max-age=3600"},
+    )
 
 
 @app.get("/", response_class=HTMLResponse)

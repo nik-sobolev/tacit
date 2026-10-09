@@ -2,6 +2,18 @@
 
 All notable changes to Tacit are documented here.
 
+## [1.4.0.0] - 2026-10-09
+
+### Added
+- **Keyword landing pages for search.** One page per search term: second
+  brain app, knowledge management, bookmark manager, AI bookmarking, copy and
+  post, publish, and newsletter research, plus "where you post" pages for
+  LinkedIn, X, and Substack, and a `/guides` hub. Each has a plain title that
+  matches its h1, 500+ words that end in an FAQ, FAQ/breadcrumb structured
+  data, and links to the rest. All are in the sitemap, llms.txt, and the
+  homepage footer. See `docs/seo-playbook.md` for the off-site steps
+  (listings, reviews).
+
 ## [1.3.0.0] - 2026-08-04
 
 ### Added
