@@ -2,6 +2,21 @@
 
 All notable changes to Tacit are documented here.
 
+## [1.4.1.0] - 2026-12-13
+
+### Fixed
+- **Homepage structured data.** Added `SoftwareApplication` JSON-LD and a
+  canonical tag to the public homepage — Google's AI Overview for "trytacit"
+  was conflating this site with an unrelated company and an unrelated parked
+  domain, with no on-page signal to disambiguate.
+- **Distribution naming corrected.** The agent pipeline's email step was
+  built assuming it would email Substack's post-by-email address directly.
+  It actually emails a distribution bot that fans content out to X and
+  Substack itself. Renamed `SUBSTACK_INBOUND_EMAIL` →
+  `DISTRIBUTION_INBOUND_EMAIL` and `send_substack_post()` →
+  `send_to_distribution_inbox()` to match. Verified live against the real
+  approval endpoint.
+
 ## [1.4.0.0] - 2026-12-13
 
 ### Added
