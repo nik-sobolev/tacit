@@ -2,6 +2,28 @@
 
 All notable changes to Tacit are documented here.
 
+## [1.4.0.0] - 2026-12-13
+
+### Added
+- **Automated influencer-framework agent (operator-only, off by default).** Watches
+  curated YouTube channels and runs open discovery to find interviews with notable
+  people, transcribes and enriches them through the existing ingestion pipeline,
+  then synthesizes each into a "Named Framework" — a titled mental model with
+  numbered principles and verbatim supporting quotes. Finished frameworks publish
+  automatically to the public `/yt/{video_id}` page, but the newsletter email
+  (Substack, via post-by-email) holds for manual approval through two new
+  protected endpoints before it ever reaches a real audience. Gated behind
+  `FEATURE_AGENT_PIPELINE` (default off) until manually verified end-to-end.
+- Outbound email delivery via Resend, used to push approved frameworks to
+  Substack's post-by-email address.
+
+### Changed
+- **Paid plans and subscriptions are paused for all users, current and future.**
+  Checkout and the billing portal are gated behind a new `FEATURE_BILLING` flag
+  (default off); all upgrade/manage-subscription UI is hidden while it's off.
+  Existing usage limits are unaffected. Flip the flag back on once the
+  token-usage-driven agent above is ready to meter and bill real usage.
+
 ## [1.3.0.0] - 2026-08-04
 
 ### Added
