@@ -9,7 +9,7 @@ from sqlalchemy import text, func
 from fastapi import FastAPI, Request, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import HTMLResponse, PlainTextResponse, Response, JSONResponse
+from fastapi.responses import HTMLResponse, PlainTextResponse, Response, JSONResponse, RedirectResponse
 from pathlib import Path
 import os
 from slowapi import Limiter
@@ -1014,9 +1014,19 @@ async def public_youtube_transcript(video_id: str, slug: str = "", format: str =
         )
 
     if format == "md":
-        return PlainTextResponse(build_transcript_md(data), media_type="text/markdown")
+        # Agent-facing duplicate of the HTML page — keep it out of search indexes.
+        return PlainTextResponse(
+            build_transcript_md(data),
+            media_type="text/markdown",
+            headers={"X-Robots-Tag": "noindex"},
+        )
 
-    canonical_url = f"https://www.trytacit.app/yt/{video_id}/{_slugify(data['title'])}"
+    canonical_slug = _slugify(data["title"])
+    if slug != canonical_slug:
+        # Bare /yt/{id} or a stale slug (titles change) -> one canonical URL.
+        return RedirectResponse(f"/yt/{video_id}/{canonical_slug}", status_code=301)
+
+    canonical_url = f"https://www.trytacit.app/yt/{video_id}/{canonical_slug}"
     md_url = f"https://www.trytacit.app/yt/{video_id}?format=md"
     return HTMLResponse(build_transcript_html(data, canonical_url, md_url))
 
