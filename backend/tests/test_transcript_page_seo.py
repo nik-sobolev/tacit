@@ -12,7 +12,7 @@ JSON-LD block, which needed the same escaping.
 
 import json
 
-from backend.app.main import build_transcript_html
+from backend.app.main import build_transcript_html, _is_low_quality_title
 
 
 def _extract_jsonld(html_out: str):
@@ -105,3 +105,27 @@ def test_malicious_title_cannot_break_out_of_script_tags():
     ld = _extract_jsonld(out)
     assert ld["name"] == data["title"]
     assert ld["creator"]["name"] == data["meta"]["uploader"]
+
+
+class TestSitemapQualityFilter:
+    """_is_low_quality_title keeps thin/broken ingestions out of sitemap.xml --
+    found while diagnosing a 0-click, 690-impression Search Console report:
+    3 of 51 sitemap entries were fallback-titled or explicitly-failed nodes,
+    diluting the site's quality signal for every real transcript alongside them."""
+
+    def test_fallback_title_is_low_quality(self):
+        assert _is_low_quality_title("YouTube Video abc123", "abc123") is True
+
+    def test_content_unavailable_is_low_quality(self):
+        assert _is_low_quality_title("Some Video (Content Unavailable)", "abc123") is True
+        assert _is_low_quality_title("content unavailable", "abc123") is True
+
+    def test_empty_or_missing_title_is_low_quality(self):
+        assert _is_low_quality_title("", "abc123") is True
+        assert _is_low_quality_title("   ", "abc123") is True
+        assert _is_low_quality_title(None, "abc123") is True
+
+    def test_real_title_is_not_low_quality(self):
+        assert _is_low_quality_title("Naval on Founders and AI Scaling", "abc123") is False
+        # Coincidentally containing "video" or the id shouldn't false-positive
+        assert _is_low_quality_title("My YouTube Video Strategy for abc123", "abc123") is False

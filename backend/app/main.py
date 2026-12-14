@@ -259,12 +259,32 @@ Tacit runs in the browser and installs as a PWA. Supported sources: YouTube, Tik
 SITEMAP_MAX_URLS = 50_000
 
 
+def _is_low_quality_title(title: str, video_id: str) -> bool:
+    """A node can reach status=="done" with a fallback title
+    (ingestion_service.py's f"YouTube Video {video_id}", used when yt-dlp's
+    metadata fetch fails) or a "Content Unavailable" title (see ingest.py's
+    duplicate-check, which treats the same substring as a failure marker).
+    Used to keep thin/broken pages out of the sitemap."""
+    if not title or not title.strip():
+        return True
+    if title == f"YouTube Video {video_id}":
+        return True
+    return "content unavailable" in title.lower()
+
+
 @app.get("/sitemap.xml")
 async def sitemap_xml():
     """Dynamic sitemap: landing page plus every publicly indexable /yt transcript
     page (one entry per distinct YouTube video_id, newest completed ingestion).
     Capped at SITEMAP_MAX_URLS and cached for an hour — this scans the nodes
-    table on every miss, and crawlers refetch sitemaps frequently."""
+    table on every miss, and crawlers refetch sitemaps frequently.
+
+    status=="done" alone isn't a quality signal -- a node can reach "done" with
+    a fallback title (ingestion_service.py's f"YouTube Video {video_id}", used
+    when yt-dlp's metadata fetch fails) or a "Content Unavailable" title (see
+    ingest.py's duplicate-check, which treats the same substring as a failure
+    marker). Submitting those thin/broken pages to Google dilutes the site's
+    quality signal for no benefit -- excluded below."""
     from .db.database import get_database, NodeDB
 
     db = get_database()
@@ -281,6 +301,8 @@ async def sitemap_xml():
         for node in nodes:
             video_id = (node.node_meta or {}).get("video_id")
             if not video_id or video_id in seen:
+                continue
+            if _is_low_quality_title(node.title, video_id):
                 continue
             seen.add(video_id)
             entries.append((video_id, node.title, node.processed_at or node.created_at))
