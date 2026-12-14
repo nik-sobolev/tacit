@@ -5,7 +5,7 @@ const API_BASE = '/api';
 
 // ==================== FEATURE FLAGS ====================
 
-let featureFlags = { notes_enabled: false, people_enabled: false, usage_v2_enabled: false };
+let featureFlags = { notes_enabled: false, people_enabled: false, usage_v2_enabled: false, billing_enabled: false };
 
 async function loadFeatureFlags() {
     try {
@@ -1123,7 +1123,10 @@ async function submitUrl(overrideX, overrideY) {
 
         if (res.status === 402) {
             const category = await res.json().then(d => d.detail && d.detail.category).catch(() => null);
-            showToast('Usage limit reached. Upgrade to keep going.', 'error');
+            showToast(
+                featureFlags.billing_enabled ? 'Usage limit reached. Upgrade to keep going.' : 'Usage limit reached for this period.',
+                'error'
+            );
             show402Modal(category);
             await loadUsageMeter();
             throw new Error('Usage limit reached');
@@ -1875,14 +1878,16 @@ async function openBillingPanel() {
                <div style="color:var(--text-tertiary);font-size:12px;margin-top:6px;">${status.pct_used}% used</div>`;
     };
 
-    const upgradeBtn = currentPlan === 'free'
+    // Subscriptions paused for all users, current and future — see
+    // api/features.py's billing_enabled flag.
+    const upgradeBtn = !featureFlags.billing_enabled ? '' : currentPlan === 'free'
         ? `<button id="billingUpgradePro" style="display:block;width:100%;padding:10px 14px;margin-bottom:8px;background:var(--primary);color:#fff;border:none;border-radius:8px;font-size:14px;cursor:pointer;text-align:left;font-weight:600;">${isV2 ? 'Upgrade to Core — $9/month' : 'Pro — $9/month · 500K tokens'}</button>
            <button id="billingUpgradePremium" style="display:block;width:100%;padding:10px 14px;background:var(--primary);color:#fff;border:none;border-radius:8px;font-size:14px;cursor:pointer;text-align:left;font-weight:600;">${isV2 ? 'Upgrade to Operator — $19/month' : 'Premium — $19/month · 1M tokens'}</button>`
         : (currentPlan === 'pro' || currentPlan === 'core')
         ? `<button id="billingUpgradePremium" style="display:block;width:100%;padding:10px 14px;background:var(--primary);color:#fff;border:none;border-radius:8px;font-size:14px;cursor:pointer;text-align:left;font-weight:600;">${isV2 ? 'Upgrade to Operator — $19/month' : 'Upgrade to Premium — $19/month · 1M tokens'}</button>`
         : '';
 
-    const portalBtn = ['pro', 'premium', 'core', 'operator'].includes(currentPlan)
+    const portalBtn = featureFlags.billing_enabled && ['pro', 'premium', 'core', 'operator'].includes(currentPlan)
         ? `<button id="billingPortal" style="display:block;width:100%;padding:10px 14px;margin-top:8px;background:transparent;color:var(--text-secondary);border:1px solid var(--border);border-radius:8px;font-size:14px;cursor:pointer;text-align:center;">Manage Subscription</button>`
         : '';
 
@@ -1988,7 +1993,11 @@ async function mobileOpenProfile() {
 
     const planLabel = { free: 'Free', pro: 'Pro', premium: 'Premium', superadmin: 'Unlimited' }[status.plan] || status.plan;
 
-    const billingButtons = status.plan === 'free'
+    // Subscriptions paused for all users, current and future — see
+    // api/features.py's billing_enabled flag.
+    const billingButtons = !featureFlags.billing_enabled
+        ? ''
+        : status.plan === 'free'
         ? `<button class="mobile-add-option" id="mobileUpgradeProBtn">⬆️ Upgrade to Pro — $9/month</button>
            <button class="mobile-add-option" id="mobileUpgradePremiumBtn">⬆️ Upgrade to Premium — $19/month</button>`
         : status.plan === 'pro'
@@ -2264,11 +2273,23 @@ async function loadUsageMeter() {
 function show402Modal(category) {
     const isV2 = featureFlags.usage_v2_enabled;
     const title = isV2 ? 'Usage limit reached' : 'Token limit reached';
+    const billingOn = featureFlags.billing_enabled;
     const body = isV2
         ? (USAGE_CATEGORY_CAP_COPY[category] || "You've reached your usage limit for this billing period.")
-        : "You've used your monthly allowance. Upgrade to keep going.";
+        : billingOn
+        ? "You've used your monthly allowance. Upgrade to keep going."
+        : "You've used your monthly allowance. It resets next period.";
     const tier1Label = isV2 ? 'Upgrade to Core' : 'Pro — $9/month · 500K tokens';
     const tier2Label = isV2 ? 'Upgrade to Operator' : 'Premium — $19/month · 1M tokens';
+
+    // Subscriptions paused — see api/features.py's billing_enabled flag.
+    const upgradeButtons = billingOn ? `
+            <button id="modal402Pro" style="display:block;width:100%;padding:11px 14px;margin-bottom:8px;background:var(--primary);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;text-align:left;">
+                ${tier1Label}
+            </button>
+            <button id="modal402Premium" style="display:block;width:100%;padding:11px 14px;margin-bottom:16px;background:var(--primary);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;text-align:left;">
+                ${tier2Label}
+            </button>` : '';
 
     const modal = document.createElement('div');
     modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:99999;';
@@ -2278,14 +2299,9 @@ function show402Modal(category) {
             <p style="color:var(--text-secondary);font-size:14px;margin:0 0 24px 0;">
                 ${body}
             </p>
-            <button id="modal402Pro" style="display:block;width:100%;padding:11px 14px;margin-bottom:8px;background:var(--primary);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;text-align:left;">
-                ${tier1Label}
-            </button>
-            <button id="modal402Premium" style="display:block;width:100%;padding:11px 14px;margin-bottom:16px;background:var(--primary);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;text-align:left;">
-                ${tier2Label}
-            </button>
+            ${upgradeButtons}
             <button id="modal402Close" style="display:block;width:100%;padding:9px 14px;background:transparent;color:var(--text-tertiary);border:1px solid var(--border);border-radius:8px;font-size:13px;cursor:pointer;">
-                Maybe later
+                ${billingOn ? 'Maybe later' : 'Close'}
             </button>
         </div>
     `;
@@ -2293,8 +2309,8 @@ function show402Modal(category) {
 
     // Checkout endpoint's plan param is still "pro"/"premium" internally (unchanged
     // Stripe price IDs, see core/tiers.py) — only the displayed labels say Core/Operator.
-    modal.querySelector('#modal402Pro').addEventListener('click', () => { modal.remove(); startCheckout('pro'); });
-    modal.querySelector('#modal402Premium').addEventListener('click', () => { modal.remove(); startCheckout('premium'); });
+    modal.querySelector('#modal402Pro')?.addEventListener('click', () => { modal.remove(); startCheckout('pro'); });
+    modal.querySelector('#modal402Premium')?.addEventListener('click', () => { modal.remove(); startCheckout('premium'); });
     modal.querySelector('#modal402Close').addEventListener('click', () => modal.remove());
     modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
 }

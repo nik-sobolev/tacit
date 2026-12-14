@@ -276,6 +276,48 @@ class ShareTokenDB(Base):
     revoked = Column(Integer, default=0)
 
 
+class WatchedCreatorDB(Base):
+    """Curated list of influencers/personas the agent pipeline polls for new
+    interviews (see services/discovery_service.py). Scoped by user_id like
+    every other table, though in practice only the owner's agent pipeline
+    reads this."""
+    __tablename__ = "watched_creators"
+
+    id               = Column(String, primary_key=True)
+    user_id          = Column(String, index=True, nullable=True)
+    name             = Column(String(200), nullable=False)
+    platform         = Column(String(30), default="youtube")  # only "youtube" supported in v1
+    channel_id       = Column(String(100), nullable=False)    # YouTube channel ID, for the RSS feed URL
+    active           = Column(Boolean, default=True)
+    created_at       = Column(DateTime, default=datetime.utcnow)
+    last_checked_at  = Column(DateTime, nullable=True)
+
+
+class DiscoveredCandidateDB(Base):
+    """Agent pipeline's state machine + dedup guard. One row per discovered
+    video, tracking it through ingest -> synthesize -> publish -> approve ->
+    email. The UniqueConstraint is what actually prevents the same video from
+    being discovered and processed twice -- across both curated and open
+    discovery, and across process restarts (an in-memory 'seen' set would not
+    survive a restart; this does). See services/agent_pipeline_service.py."""
+    __tablename__ = "discovered_candidates"
+    __table_args__ = (UniqueConstraint("source", "external_id", name="uq_candidate_source_external_id"),)
+
+    id             = Column(String, primary_key=True)
+    source         = Column(String(20), nullable=False)   # "curated" | "open_discovery"
+    external_id    = Column(String(300), nullable=False)   # YouTube video_id
+    url            = Column(String(2000), nullable=False)
+    creator_name   = Column(String(200), nullable=True)
+    # discovered -> ingested -> synthesized -> awaiting_approval -> emailed
+    #                                       \-> skipped (no coherent framework)
+    # any stage can instead terminate in -> failed
+    status         = Column(String(20), default="discovered")
+    node_id        = Column(String, nullable=True)
+    error_message  = Column(Text, nullable=True)
+    discovered_at  = Column(DateTime, default=datetime.utcnow)
+    updated_at     = Column(DateTime, default=datetime.utcnow)
+
+
 class Database:
     """Database manager"""
 
