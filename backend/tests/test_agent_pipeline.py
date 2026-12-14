@@ -1,7 +1,7 @@
 """Tests for the agent pipeline (discover -> ingest -> synthesize -> publish ->
-approve -> newsletter): dedup guard, framework JSON parsing, email rendering/
-escaping, the agent_candidate canvas-visibility filter, and the
-_process_one_candidate state machine's skip/fail paths.
+send to distribution bot, fully automatic end to end): dedup guard, framework
+JSON parsing, email rendering/escaping, the agent_candidate canvas-visibility
+filter, and the _process_one_candidate state machine's skip/send/fail paths.
 
 Live, end-to-end verification (real YouTube transcript, real Claude synthesis,
 real public page render, real Resend send) was done manually against the local
@@ -171,7 +171,16 @@ class TestProcessOneCandidateStateMachine:
             assert candidate.status == "skipped"
             assert node.shared is not True  # never published
 
-    def test_successful_synthesis_publishes_and_awaits_approval(self, db):
+    def test_successful_synthesis_publishes_and_sends_automatically(self, db, monkeypatch):
+        """Fully automatic end to end (no approval gate, by explicit decision
+        2026-12-13): a successful synthesis publishes to Tacit AND sends to
+        the distribution bot in the same pipeline pass."""
+        sent_calls = []
+        monkeypatch.setattr(
+            agent_pipeline_service, "send_to_distribution_inbox",
+            lambda subject, html_body, text_body: sent_calls.append(subject) or True,
+        )
+
         _make_node(db, "node-2", status="processing")
         with db.session_scope() as s:
             s.add(DiscoveredCandidateDB(id="cand-2", source="curated", external_id="vid2",
@@ -190,7 +199,7 @@ class TestProcessOneCandidateStateMachine:
         with db.session_scope() as s:
             candidate = s.query(DiscoveredCandidateDB).filter_by(id="cand-2").first()
             node = s.query(NodeDB).filter_by(id="node-2").first()
-            assert candidate.status == "awaiting_approval"
+            assert candidate.status == "emailed"
             # Framework-extracted persona (the actual interview guest) wins over
             # the discovery-time creator_name (the podcast host) -- see the fix
             # in _process_one_candidate for why this ordering matters.
@@ -198,6 +207,39 @@ class TestProcessOneCandidateStateMachine:
             assert node.shared is True
             assert node.status == "done"
             assert node.node_meta["framework"]["framework_title"] == "Guest's Framework for Clarity"
+        assert sent_calls == ["Guest's Framework for Clarity"]
+
+    def test_send_failure_keeps_node_published_marks_candidate_failed(self, db, monkeypatch):
+        """A distribution-bot send failure must never unpublish an
+        already-good Tacit page -- that's still a complete, valid outcome.
+        The candidate lands in list_pending() as a manual-retry case."""
+        monkeypatch.setattr(agent_pipeline_service, "send_to_distribution_inbox", lambda *a, **k: False)
+
+        _make_node(db, "node-send-fail", status="processing")
+        with db.session_scope() as s:
+            s.add(DiscoveredCandidateDB(id="cand-send-fail", source="curated", external_id="vid-send-fail",
+                                         url="https://x", status="discovered"))
+
+        framework = {
+            "framework_title": "A Real Framework",
+            "principles": [{"number": 1, "title": "T", "explanation": "E", "quote": "Q"}],
+            "persona_name": "Someone",
+        }
+        agent_pipeline_service._process_one_candidate(
+            "cand-send-fail", "owner-1",
+            _FakeIngestionService("node-send-fail"), _FakeGraphService(), _FakeFrameworkService(framework),
+        )
+
+        with db.session_scope() as s:
+            candidate = s.query(DiscoveredCandidateDB).filter_by(id="cand-send-fail").first()
+            node = s.query(NodeDB).filter_by(id="node-send-fail").first()
+            assert candidate.status == "failed"
+            assert "distribution-bot send failed" in candidate.error_message
+            assert node.shared is True  # publish is NOT rolled back
+            assert node.status == "done"
+
+        pending = agent_pipeline_service.list_pending()
+        assert any(p["candidate_id"] == "cand-send-fail" for p in pending)
 
     def test_ingestion_failure_marks_candidate_failed(self, db):
         with db.session_scope() as s:

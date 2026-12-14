@@ -2,27 +2,31 @@
 synthesis, and publishing together. See db/database.py's DiscoveredCandidateDB
 for the state machine this walks through:
 
-    discovered -> ingested -> awaiting_approval -> emailed
+    discovered -> ingested -> emailed
                            \-> skipped (no coherent framework)
-    any stage -> failed
+    any stage -> failed (includes: publish succeeded but the distribution-bot
+                 send failed -- see api/agent.py's /pending + /approve, kept
+                 as a manual retry path for exactly that case)
 
 Every candidate is processed in its own try/except so one bad video can never
 take down the cycle or block the rest. Each stage checks the candidate's
 current status first, so a process restart mid-pipeline resumes from exactly
 where it left off rather than re-doing finished work.
 
-The email send is deliberately NOT part of the automatic cycle -- see
-approve_and_send() below and api/agent.py's /pending + /approve endpoints.
-Publishing to Tacit is fully automatic; reaching the real audience (the
-distribution bot fans content out to X and Substack from there) requires a
-human (Nik) to approve each framework first.
+Fully automatic end to end, by explicit decision (2026-12-13): publishing to
+Tacit and sending to the distribution bot (which fans content out to X and
+Substack itself) both happen with no human review. This was changed from an
+earlier design with a manual approval gate -- Nik confirmed removing it
+after being shown the risk (a real case, Larry Lawton's "Framework for
+Planning and Executing a Robbery," sat in the approval queue as the kind of
+thing the gate was built to catch).
 """
 
 import os
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime
 from types import SimpleNamespace
-from typing import List, Optional
+from typing import List
 
 import structlog
 from anthropic import Anthropic
@@ -37,9 +41,6 @@ from .ingestion_service import IngestionService
 logger = structlog.get_logger()
 
 MAX_CANDIDATES_PER_CYCLE = int(os.getenv("MAX_CANDIDATES_PER_CYCLE", "5"))
-OPEN_DISCOVERY_INTERVAL = timedelta(hours=24)
-
-_last_open_discovery_at: Optional[datetime] = None
 
 
 def _insert_new_candidates(source: str, found: List[dict]) -> int:
@@ -65,9 +66,10 @@ def _insert_new_candidates(source: str, found: List[dict]) -> int:
 
 
 def run_discovery(client: Anthropic) -> dict:
-    """Runs curated discovery every call, open discovery at most once per
-    OPEN_DISCOVERY_INTERVAL. Returns counts for logging/debug visibility."""
-    global _last_open_discovery_at
+    """Runs both curated and open discovery every call. The caller (main.py's
+    daemon loop) controls cadence by how often it calls run_pipeline_cycle --
+    both discovery modes run together on that one schedule (daily), rather
+    than each keeping its own internal throttle."""
     counts = {"curated_found": 0, "open_found": 0}
 
     try:
@@ -76,14 +78,11 @@ def run_discovery(client: Anthropic) -> dict:
     except Exception as e:
         logger.error("discovery_curated_cycle_failed", error=str(e))
 
-    now = datetime.utcnow()
-    if _last_open_discovery_at is None or (now - _last_open_discovery_at) >= OPEN_DISCOVERY_INTERVAL:
-        _last_open_discovery_at = now
-        try:
-            found = discovery_service.discover_open(client)
-            counts["open_found"] = _insert_new_candidates("open_discovery", found)
-        except Exception as e:
-            logger.error("discovery_open_cycle_failed", error=str(e))
+    try:
+        found = discovery_service.discover_open(client)
+        counts["open_found"] = _insert_new_candidates("open_discovery", found)
+    except Exception as e:
+        logger.error("discovery_open_cycle_failed", error=str(e))
 
     return counts
 
@@ -156,7 +155,6 @@ def _process_one_candidate(
                 n.status = "done"
                 n.shared = True
                 n.shared_at = datetime.utcnow()
-                candidate.status = "awaiting_approval"
                 # Prefer the framework's own persona_name -- it's extracted from
                 # the actual transcript (the interview GUEST), whereas
                 # candidate.creator_name from curated discovery is often just the
@@ -164,6 +162,23 @@ def _process_one_candidate(
                 # which fills it from WatchedCreatorDB.name). Fall back to the
                 # discovery-time guess only if synthesis didn't produce one.
                 candidate.creator_name = framework.get("persona_name") or candidate.creator_name or ""
+                external_id = candidate.external_id
+
+            # Publishing to Tacit (above) is unconditional; the distribution-bot
+            # send is a separate step so a send failure never unpublishes an
+            # already-good page -- that's still a complete, valid outcome.
+            public_url = f"https://www.trytacit.app/yt/{external_id}"
+            email = render_framework_email(framework, public_url)
+            sent = send_to_distribution_inbox(email["subject"], email["html_body"], email["text_body"])
+
+            with db.session_scope() as session:
+                candidate = session.query(DiscoveredCandidateDB).filter_by(id=candidate_id).first()
+                candidate.updated_at = datetime.utcnow()
+                if sent:
+                    candidate.status = "emailed"
+                else:
+                    candidate.status = "failed"
+                    candidate.error_message = "published to Tacit, but distribution-bot send failed — see logs; retry via POST /api/agent/approve/{id}"
     except Exception as e:
         logger.error("agent_candidate_failed", candidate_id=candidate_id, error=str(e))
         try:
@@ -206,21 +221,24 @@ def run_pipeline_cycle(
 
 
 def list_pending() -> List[dict]:
-    """Candidates whose framework is published to Tacit and waiting on a
-    human to approve sending it to the distribution bot — see api/agent.py's
-    GET /pending."""
+    """Candidates that published to Tacit successfully but whose
+    distribution-bot send failed -- the manual-retry queue, not an approval
+    gate (the pipeline is fully automatic; see module docstring). See
+    api/agent.py's GET /pending."""
     db = get_database()
     with db.session_scope() as session:
         rows = (
             session.query(DiscoveredCandidateDB)
-            .filter_by(status="awaiting_approval")
+            .filter_by(status="failed")
             .order_by(DiscoveredCandidateDB.updated_at.desc())
             .all()
         )
         result = []
         for c in rows:
-            node = session.query(NodeDB).filter_by(id=c.node_id).first()
+            node = session.query(NodeDB).filter_by(id=c.node_id).first() if c.node_id else None
             framework = (node.node_meta or {}).get("framework") if node else None
+            if not framework:
+                continue  # failed before publish -- nothing to retry-send
             result.append({
                 "candidate_id": c.id,
                 "node_id": c.node_id,
@@ -229,26 +247,27 @@ def list_pending() -> List[dict]:
                 "principle_count": len((framework or {}).get("principles") or []),
                 "public_url": f"https://www.trytacit.app/yt/{c.external_id}",
                 "discovered_at": c.discovered_at.isoformat() if c.discovered_at else None,
+                "error_message": c.error_message,
             })
         return result
 
 
 def approve_and_send(candidate_id: str) -> dict:
-    """Sends the distribution-bot email for an awaiting_approval candidate —
-    see api/agent.py's POST /approve/{candidate_id}. Never raises; callers
-    turn a False 'ok' into an HTTP error."""
+    """Manually (re)sends the distribution-bot email for a candidate whose
+    node already has a published framework -- the retry path for a candidate
+    that published to Tacit but whose automatic send failed. See
+    api/agent.py's POST /approve/{candidate_id}. Never raises; callers turn a
+    False 'ok' into an HTTP error."""
     db = get_database()
 
     with db.session_scope() as session:
         candidate = session.query(DiscoveredCandidateDB).filter_by(id=candidate_id).first()
         if not candidate:
             return {"ok": False, "error": "candidate not found"}
-        if candidate.status != "awaiting_approval":
-            return {"ok": False, "error": f"candidate status is '{candidate.status}', not awaiting_approval"}
-        node = session.query(NodeDB).filter_by(id=candidate.node_id).first()
+        node = session.query(NodeDB).filter_by(id=candidate.node_id).first() if candidate.node_id else None
         framework = (node.node_meta or {}).get("framework") if node else None
         if not framework:
-            return {"ok": False, "error": "node has no framework"}
+            return {"ok": False, "error": "node has no published framework to send"}
         public_url = f"https://www.trytacit.app/yt/{candidate.external_id}"
 
     email = render_framework_email(framework, public_url)
