@@ -423,6 +423,11 @@ Rules:
                 query = query.filter(NodeDB.user_id == user_id)
             if types:
                 query = query.filter(NodeDB.type.in_(types))
+            # Agent-pipeline candidates not yet past framework synthesis — hidden
+            # from the canvas until they're publish-ready (see
+            # services/agent_pipeline_service.py). Not a sharing signal, just a
+            # visibility one; shared/shared_at are unaffected.
+            query = query.filter(NodeDB.status != "agent_candidate")
             # Newest first -- the canvas has no other ordering guarantee, and the
             # mobile view (a real DOM-ordered flex list, not free-form like
             # desktop) depends on this being correct, not incidental. nullslast()
