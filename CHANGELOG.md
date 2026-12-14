@@ -2,6 +2,15 @@
 
 All notable changes to Tacit are documented here.
 
+## [1.4.2.0] - 2026-12-13
+
+### Fixed
+- **Sitemap no longer submits broken/thin pages to Google.** Found while
+  diagnosing a 0-click, 690-impression Search Console report: 3 of 51
+  sitemap entries were fallback-titled ("YouTube Video {id}") or explicitly
+  failed ("Content Unavailable") ingestions — `status=="done"` alone isn't a
+  quality signal. Excluded from `sitemap.xml` going forward.
+
 ## [1.4.1.0] - 2026-12-13
 
 ### Fixed
