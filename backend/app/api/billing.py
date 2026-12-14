@@ -29,6 +29,12 @@ APP_DOMAIN = os.getenv("APP_DOMAIN", "https://www.trytacit.app")
 LIMITS = {"free": 100_000, "pro": 500_000, "premium": 1_000_000}
 
 
+def _billing_enabled() -> bool:
+    """Paid plans, paused. Flip FEATURE_BILLING=true to resume — see api/features.py.
+    Re-checked on every call (not cached) so ops can toggle without a restart."""
+    return os.getenv("FEATURE_BILLING", "false").lower() == "true"
+
+
 @router.get("/billing/status")
 async def get_usage_status(current_user: dict = Depends(get_current_user)):
     """Get user's current usage and plan.
@@ -73,6 +79,9 @@ async def get_usage_status(current_user: dict = Depends(get_current_user)):
 @router.post("/billing/checkout/{plan}")
 async def create_checkout_session(plan: str, current_user: dict = Depends(get_current_user)):
     """Create Stripe checkout session for specified plan (pro or premium)"""
+    if not _billing_enabled():
+        raise HTTPException(status_code=403, detail="Subscriptions are currently paused")
+
     if plan == "pro":
         price_id = STRIPE_PRO_PRICE_ID
     elif plan == "premium":
@@ -107,6 +116,9 @@ async def create_checkout_session(plan: str, current_user: dict = Depends(get_cu
 @router.post("/billing/portal")
 async def create_portal_session(current_user: dict = Depends(get_current_user)):
     """Create Stripe customer portal session"""
+    if not _billing_enabled():
+        raise HTTPException(status_code=403, detail="Subscriptions are currently paused")
+
     db = get_database()
 
     with db.session_scope() as session:
