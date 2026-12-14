@@ -18,12 +18,13 @@ from slowapi.errors import RateLimitExceeded
 from fastapi.exceptions import RequestValidationError
 
 from .api import chat, context, documents
-from .api import ingest, graph as graph_api, share as share_api, images as images_api, billing as billing_api, recover as recover_api, migrate as migrate_api, quickadd as quickadd_api, features as features_api
+from .api import ingest, graph as graph_api, share as share_api, images as images_api, billing as billing_api, recover as recover_api, migrate as migrate_api, quickadd as quickadd_api, features as features_api, agent as agent_api
 from .core.auth import get_current_user
 from .core.config import TacitConfig
 from .core.engine import TacitEngine
 from .services.ingestion_service import IngestionService
 from .services.graph_service import GraphService
+from .services.framework_service import FrameworkService
 from .db.database import DEFAULT_DATA_DIR
 
 # Configure logging
@@ -72,12 +73,16 @@ graph_service = GraphService(
 )
 engine.graph_service = graph_service
 engine.ingestion_service = ingestion_service
+# Named-framework synthesis for the agent pipeline (discover -> transcribe ->
+# synthesize -> publish -> approve -> newsletter) — see services/agent_pipeline_service.py.
+framework_service = FrameworkService(client=engine.client, model=config.default_model)
 
 # Make services available to routes
 app.state.engine = engine
 app.state.config = config
 app.state.ingestion_service = ingestion_service
 app.state.graph_service = graph_service
+app.state.framework_service = framework_service
 
 # Auth dependency applied to all protected routers
 auth_dep = [Depends(get_current_user)]
@@ -99,6 +104,8 @@ app.include_router(recover_api.router, prefix="/api", tags=["recover"])
 app.include_router(migrate_api.router, prefix="/api", tags=["migrate"])
 # Features — public endpoint (no auth required)
 app.include_router(features_api.router, prefix="/api", tags=["features"])
+# Agent pipeline — operator/admin surface, protected by secret header, no Clerk auth
+app.include_router(agent_api.router, prefix="/api", tags=["agent"])
 # Quick-add — no auth_dep here (endpoints use Clerk or token auth internally)
 app.include_router(quickadd_api.router, prefix="/api", tags=["quickadd"])
 
@@ -700,6 +707,20 @@ def build_transcript_html(data: dict, canonical_url: str, md_url: str) -> str:
         items = "".join(f"<li>{p}</li>" for p in key_points)
         key_points_html = f'<ul class="tc-key-points">{items}</ul>'
 
+    # Agent-pipeline framework block (see services/framework_service.py) —
+    # absent on every node this pipeline didn't touch, same optional-block
+    # pattern as key_points_html above.
+    framework = meta.get("framework")
+    framework_html = ""
+    if framework and framework.get("principles"):
+        principles_html = "".join(
+            f'<div class="tc-principle"><h3>{int(p.get("number", i + 1))}. {html.escape(str(p.get("title", "")))}</h3>'
+            f'<p class="tc-para">{html.escape(str(p.get("explanation", "")))}</p>'
+            f'<blockquote class="tc-quote">{html.escape(str(p.get("quote", "")))}</blockquote></div>'
+            for i, p in enumerate(framework.get("principles") or [])
+        )
+        framework_html = f'<h2>{html.escape(framework.get("framework_title", ""))}</h2>{principles_html}'
+
     paras = _group_segments(segments)
     transcript_html = ""
     if paras:
@@ -805,6 +826,9 @@ h2{{font-family:'Newsreader',serif;font-size:18px;margin:32px 0 12px;}}
 .tc-key-points{{padding-left:20px;color:var(--text-secondary);}}
 .tc-key-points li{{margin-bottom:6px;}}
 .tc-para{{margin:0 0 16px;color:var(--text-secondary);}}
+.tc-principle{{margin-bottom:20px;}}
+.tc-principle h3{{font-family:'Newsreader',serif;font-size:16px;margin:0 0 6px;}}
+.tc-quote{{margin:0;padding:10px 16px;border-left:3px solid var(--primary);color:var(--text-secondary);font-style:italic;}}
 .tc-ts{{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--primary);text-decoration:none;margin-right:8px;}}
 .tc-share{{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 28px;padding:16px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);}}
 .tc-share-btn{{font-family:'IBM Plex Mono',monospace;font-size:11px;text-transform:uppercase;letter-spacing:0.04em;color:var(--text);border:1px solid var(--border);border-radius:6px;padding:8px 12px;text-decoration:none;}}
@@ -822,6 +846,7 @@ h2{{font-family:'Newsreader',serif;font-size:18px;margin:32px 0 12px;}}
 <div class="tc-meta">{uploader_line}{source_line}</div>
 <div class="tc-share">{share_html}</div>
 {f'<h2>Summary</h2><p class="tc-para">{summary}</p>' if summary else ''}
+{framework_html}
 {f'<h2>Key Points</h2>{key_points_html}' if key_points_html else ''}
 {f'<h2>Transcript</h2>{transcript_html}' if transcript_html else ''}
 <div class="tc-cta">Transcribed with <a href="https://www.trytacit.app">Tacit</a></div>
@@ -866,6 +891,18 @@ def build_transcript_md(data: dict) -> str:
         lines.append("")
         lines.append(data["summary"])
         lines.append("")
+
+    framework = meta.get("framework")
+    if framework and framework.get("principles"):
+        lines.append(f"## {framework.get('framework_title', '')}")
+        lines.append("")
+        for i, p in enumerate(framework.get("principles") or []):
+            lines.append(f"### {p.get('number', i + 1)}. {p.get('title', '')}")
+            lines.append("")
+            lines.append(p.get("explanation", ""))
+            lines.append("")
+            lines.append(f"> {p.get('quote', '')}")
+            lines.append("")
 
     if key_points:
         for point in key_points:
@@ -1387,6 +1424,12 @@ async def startup_event():
     threading.Thread(target=_watchdog_stuck_nodes, daemon=True).start()
     threading.Thread(target=_watchdog_unload_idle_whisper_model, daemon=True).start()
 
+    # Agent pipeline (discover -> transcribe -> synthesize -> publish -> approve
+    # -> newsletter) — off by default, flip FEATURE_AGENT_PIPELINE=true only
+    # after manually verifying the pipeline via /api/agent/run-cycle (see plan).
+    if os.getenv("FEATURE_AGENT_PIPELINE", "false").lower() == "true":
+        threading.Thread(target=_run_agent_pipeline_loop, daemon=True).start()
+
 
 def _watchdog_stuck_nodes():
     """Periodically reset nodes stuck in processing for >15 min to error state."""
@@ -1458,6 +1501,38 @@ def _maybe_unload_idle_whisper_model(service, now: float = None) -> bool:
         logger.info("whisper_model_unloaded_idle", idle_seconds=int(now - last_used))
         return True
     return False
+
+
+AGENT_PIPELINE_INTERVAL_SECONDS = 3 * 60 * 60  # 3 hours — matches curated-poll cadence;
+                                                 # open discovery's own 24h cadence is
+                                                 # gated inside run_pipeline_cycle() itself
+
+
+def _run_agent_pipeline_loop():
+    """Runs the agent pipeline (discover -> ingest -> synthesize -> publish)
+    on a fixed interval. Only started when FEATURE_AGENT_PIPELINE=true (see
+    startup_event()). Mirrors the existing watchdog threads' shape exactly —
+    see services/agent_pipeline_service.py for the actual pipeline logic,
+    which already isolates per-candidate failures so nothing here needs its
+    own fine-grained error handling beyond "don't let one bad cycle kill the
+    thread"."""
+    import time
+    from .core.usage import SUPERADMIN_USER_IDS
+    from .services import agent_pipeline_service
+
+    time.sleep(90)  # let server + other startup threads settle first
+    owner_id = sorted(SUPERADMIN_USER_IDS)[0]
+    while True:
+        try:
+            result = agent_pipeline_service.run_pipeline_cycle(
+                owner_id=owner_id, client=engine.client,
+                ingestion_service=ingestion_service, graph_service=graph_service,
+                framework_service=framework_service,
+            )
+            logger.info("agent_pipeline_cycle_complete", **result)
+        except Exception as e:
+            logger.error("agent_pipeline_cycle_error", error=str(e))
+        time.sleep(AGENT_PIPELINE_INTERVAL_SECONDS)
 
 
 def _recover_stuck_nodes():
