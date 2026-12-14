@@ -1,7 +1,8 @@
 """Agent pipeline API — curated-creator management, the human approval gate
-before a framework reaches Substack, and manual trigger/debug endpoints used
-during rollout (see the plan's manual-verification steps). All routes are
-protected by the same X-Recovery-Key header pattern as /billing/set-plan
+before a framework reaches the distribution bot (which fans content out to X
+and Substack itself), and manual trigger/debug endpoints used during rollout
+(see the plan's manual-verification steps). All routes are protected by the
+same X-Recovery-Key header pattern as /billing/set-plan
 (backend/app/api/billing.py) rather than Clerk auth — this is an
 operator/admin surface, not an end-user one.
 """
@@ -139,14 +140,14 @@ async def run_cycle(request: Request):
 @router.get("/agent/pending")
 async def pending(request: Request):
     """Frameworks published to Tacit and waiting on approval before they're
-    emailed to Substack — the human checkpoint in the pipeline."""
+    emailed to the distribution bot — the human checkpoint in the pipeline."""
     _require_recovery_key(request)
     return agent_pipeline_service.list_pending()
 
 
 @router.post("/agent/approve/{candidate_id}")
 async def approve(request: Request, candidate_id: str):
-    """Sends the Substack post-by-email for one approved framework."""
+    """Sends one approved framework to the distribution bot's inbound address."""
     _require_recovery_key(request)
     result = agent_pipeline_service.approve_and_send(candidate_id)
     if not result.get("ok"):
