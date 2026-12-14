@@ -13,8 +13,9 @@ where it left off rather than re-doing finished work.
 
 The email send is deliberately NOT part of the automatic cycle -- see
 approve_and_send() below and api/agent.py's /pending + /approve endpoints.
-Publishing to Tacit is fully automatic; reaching the real Substack audience
-requires a human (Nik) to approve each framework first.
+Publishing to Tacit is fully automatic; reaching the real audience (the
+distribution bot fans content out to X and Substack from there) requires a
+human (Nik) to approve each framework first.
 """
 
 import os
@@ -28,7 +29,7 @@ from anthropic import Anthropic
 
 from ..db.database import get_database, NodeDB, DiscoveredCandidateDB
 from . import discovery_service
-from .email_service import render_framework_email, send_substack_post
+from .email_service import render_framework_email, send_to_distribution_inbox
 from .framework_service import FrameworkService
 from .graph_service import GraphService
 from .ingestion_service import IngestionService
@@ -206,7 +207,8 @@ def run_pipeline_cycle(
 
 def list_pending() -> List[dict]:
     """Candidates whose framework is published to Tacit and waiting on a
-    human to approve the Substack email — see api/agent.py's GET /pending."""
+    human to approve sending it to the distribution bot — see api/agent.py's
+    GET /pending."""
     db = get_database()
     with db.session_scope() as session:
         rows = (
@@ -232,9 +234,9 @@ def list_pending() -> List[dict]:
 
 
 def approve_and_send(candidate_id: str) -> dict:
-    """Sends the Substack email for an awaiting_approval candidate — see
-    api/agent.py's POST /approve/{candidate_id}. Never raises; callers turn a
-    False 'ok' into an HTTP error."""
+    """Sends the distribution-bot email for an awaiting_approval candidate —
+    see api/agent.py's POST /approve/{candidate_id}. Never raises; callers
+    turn a False 'ok' into an HTTP error."""
     db = get_database()
 
     with db.session_scope() as session:
@@ -250,7 +252,7 @@ def approve_and_send(candidate_id: str) -> dict:
         public_url = f"https://www.trytacit.app/yt/{candidate.external_id}"
 
     email = render_framework_email(framework, public_url)
-    sent = send_substack_post(email["subject"], email["html_body"], email["text_body"])
+    sent = send_to_distribution_inbox(email["subject"], email["html_body"], email["text_body"])
 
     with db.session_scope() as session:
         candidate = session.query(DiscoveredCandidateDB).filter_by(id=candidate_id).first()

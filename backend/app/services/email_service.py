@@ -1,19 +1,18 @@
-"""Outbound email — sends a finished framework to Substack's post-by-email
-inbound address via Resend.
+"""Outbound email — sends a finished framework to an external distribution
+bot's inbound address via Resend.
 
-Substack has no public API for publishing/sending; post-by-email is the only
-way in. This is used purely for outbound delivery to that one address, not
-for subscriber management. Uses Resend's HTTP API directly (plain httpx POST
--- already a project dependency, no new package needed) rather than an SDK.
+Nik's distribution bot ("grokbot", companybrain@mail.grokbot.com) parses
+inbound email and handles fanning the content out to X and Substack itself —
+Tacit's job stops at sending it a well-formed email. Uses Resend's HTTP API
+directly (plain httpx POST -- already a project dependency, no new package
+needed) rather than an SDK.
 
 Required env vars:
-  RESEND_API_KEY        - Resend dashboard
-  EMAIL_FROM_ADDRESS    - must be on a Resend-verified sending domain AND
-                          registered as the Substack account's associated
-                          sending address (an account-settings step on
-                          Substack's side, outside this codebase)
-  SUBSTACK_INBOUND_EMAIL - secret, treat like RECOVERY_KEY: env-var only,
-                          never logged, never committed
+  RESEND_API_KEY             - Resend dashboard
+  EMAIL_FROM_ADDRESS         - must be on a Resend-verified sending domain
+  DISTRIBUTION_INBOUND_EMAIL - the distribution bot's inbound address
+                               (treat like RECOVERY_KEY: env-var only, never
+                               logged, never committed)
 """
 
 import os
@@ -29,12 +28,12 @@ RESEND_API_URL = "https://api.resend.com/emails"
 
 
 def _configured() -> bool:
-    return bool(os.getenv("RESEND_API_KEY") and os.getenv("EMAIL_FROM_ADDRESS") and os.getenv("SUBSTACK_INBOUND_EMAIL"))
+    return bool(os.getenv("RESEND_API_KEY") and os.getenv("EMAIL_FROM_ADDRESS") and os.getenv("DISTRIBUTION_INBOUND_EMAIL"))
 
 
 def render_framework_email(framework: Dict, public_url: str) -> Dict[str, str]:
     """Renders a framework dict (see framework_service.py's output shape) into
-    (subject, html_body, text_body). Subject becomes the Substack post title;
+    (subject, html_body, text_body). Subject becomes the post title downstream;
     body becomes the post content."""
     title = framework["framework_title"]
     principles: List[Dict] = framework.get("principles") or []
@@ -67,13 +66,13 @@ def render_framework_email(framework: Dict, public_url: str) -> Dict[str, str]:
     }
 
 
-def send_substack_post(subject: str, html_body: str, text_body: str) -> bool:
-    """POST to Resend's /emails endpoint, addressed to Substack's post-by-email
+def send_to_distribution_inbox(subject: str, html_body: str, text_body: str) -> bool:
+    """POST to Resend's /emails endpoint, addressed to the distribution bot's
     inbound address. Returns True on a 2xx response from Resend -- that only
-    confirms Resend accepted the send, not that Substack turned it into a
-    post; confirm that manually in the Substack dashboard (see rollout plan)."""
+    confirms Resend accepted the send, not that the bot processed it
+    successfully downstream."""
     if not _configured():
-        logger.error("send_substack_post_not_configured")
+        logger.error("send_to_distribution_inbox_not_configured")
         return False
 
     try:
@@ -82,7 +81,7 @@ def send_substack_post(subject: str, html_body: str, text_body: str) -> bool:
             headers={"Authorization": f"Bearer {os.getenv('RESEND_API_KEY')}"},
             json={
                 "from": os.getenv("EMAIL_FROM_ADDRESS"),
-                "to": [os.getenv("SUBSTACK_INBOUND_EMAIL")],
+                "to": [os.getenv("DISTRIBUTION_INBOUND_EMAIL")],
                 "subject": subject,
                 "html": html_body,
                 "text": text_body,
@@ -90,17 +89,17 @@ def send_substack_post(subject: str, html_body: str, text_body: str) -> bool:
             timeout=15,
         )
         resp.raise_for_status()
-        logger.info("substack_post_sent", subject=subject)
+        logger.info("distribution_post_sent", subject=subject)
         return True
     except Exception as e:
-        logger.error("send_substack_post_failed", subject=subject, error=str(e))
+        logger.error("send_to_distribution_inbox_failed", subject=subject, error=str(e))
         return False
 
 
 def send_test_email(to_address: str, subject: str, html_body: str, text_body: str) -> bool:
-    """Same as send_substack_post but to an arbitrary address -- used for the
-    isolated deliverability/formatting test (rollout step 7) before anything
-    goes to the real Substack inbound address."""
+    """Same as send_to_distribution_inbox but to an arbitrary address -- used
+    for isolated deliverability/formatting tests before sending to the real
+    distribution inbox."""
     if not os.getenv("RESEND_API_KEY") or not os.getenv("EMAIL_FROM_ADDRESS"):
         logger.error("send_test_email_not_configured")
         return False

@@ -2,10 +2,6 @@
 
 ## Agent Pipeline
 
-**Title:** Confirm Substack post-by-email exact behavior before relying on it
-**Priority:** P1
-**Context:** Substack has no public API/spec for post-by-email — subject-becomes-title, body-becomes-post, and whether it auto-publishes vs. saves a draft requiring manual approval are all assumptions based on common reported behavior, not confirmed. Also unconfirmed: whether Substack requires the sending address to be pre-registered as the account's associated email. Do one real test send (api/agent.py's /approve endpoint) and check the Substack dashboard before trusting this for real sends.
-
 **Title:** No automated tests exercise the real LLM calls in discovery_service/framework_service
 **Priority:** P2
 **Context:** backend/tests/test_agent_pipeline.py covers the deterministic logic (dedup constraint, JSON parsing, email rendering/escaping, the agent_candidate canvas filter, and the pipeline's skip/fail state transitions via fakes) but nothing exercises discover_open()'s or synthesize_framework()'s actual Claude calls — those were verified manually (live, real API calls) during the session that shipped this, not via committed tests. If the prompt or output shape ever needs tuning, there's no regression safety net for quality, only for plumbing.
@@ -37,3 +33,7 @@
 **Context:** Flagged by security review while shipping the "Fresh off the canvas" landing board (v1.3.0.0). `app.state.limiter` (slowapi) is configured at startup but never applied via `@limiter.limit(...)` to any route — pre-existing gap across all public unauthenticated routes, not introduced by this feature, but the new landing endpoint adds one more DB-query-per-request surface to it. Not urgent at current traffic; worth fixing app-wide in one pass rather than per-route.
 
 ## Completed
+
+**Title:** Confirm Substack post-by-email exact behavior before relying on it
+**Context:** Turned out to be moot — Nik's distribution bot (grokbot, companybrain@mail.grokbot.com) parses inbound email and handles fanning content out to X and Substack itself. Tacit's job stops at a well-formed email to that address. Verified live: two real framework emails sent via Resend arrived correctly (right sender, right subject, right body) — see email_service.py's send_to_distribution_inbox(), renamed from send_substack_post() to reflect this.
+**Completed:** v1.4.0.0 (2026-12-13)
