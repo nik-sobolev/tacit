@@ -308,9 +308,12 @@ class DiscoveredCandidateDB(Base):
     external_id    = Column(String(300), nullable=False)   # YouTube video_id
     url            = Column(String(2000), nullable=False)
     creator_name   = Column(String(200), nullable=True)
-    # discovered -> ingested -> synthesized -> awaiting_approval -> emailed
-    #                                       \-> skipped (no coherent framework)
-    # any stage can instead terminate in -> failed
+    # discovered -> ingested -> emailed
+    #                        \-> skipped (no coherent framework)
+    # any stage can instead terminate in -> failed (including: published to
+    # Tacit but the distribution-bot send failed -- see
+    # agent_pipeline_service.py's list_pending()/approve_and_send(), the
+    # manual retry path for exactly that case)
     status         = Column(String(20), default="discovered")
     node_id        = Column(String, nullable=True)
     error_message  = Column(Text, nullable=True)

@@ -1525,18 +1525,20 @@ def _maybe_unload_idle_whisper_model(service, now: float = None) -> bool:
     return False
 
 
-AGENT_PIPELINE_INTERVAL_SECONDS = 3 * 60 * 60  # 3 hours — matches curated-poll cadence;
-                                                 # open discovery's own 24h cadence is
-                                                 # gated inside run_pipeline_cycle() itself
+AGENT_PIPELINE_INTERVAL_SECONDS = 24 * 60 * 60  # once a day -- both curated and
+                                                  # open discovery run together on
+                                                  # this one schedule (see
+                                                  # agent_pipeline_service.run_discovery)
 
 
 def _run_agent_pipeline_loop():
-    """Runs the agent pipeline (discover -> ingest -> synthesize -> publish)
-    on a fixed interval. Only started when FEATURE_AGENT_PIPELINE=true (see
-    startup_event()). Mirrors the existing watchdog threads' shape exactly —
-    see services/agent_pipeline_service.py for the actual pipeline logic,
-    which already isolates per-candidate failures so nothing here needs its
-    own fine-grained error handling beyond "don't let one bad cycle kill the
+    """Runs the agent pipeline (discover -> ingest -> synthesize -> publish ->
+    send to distribution bot, fully automatic end to end) once a day. Only
+    started when FEATURE_AGENT_PIPELINE=true (see startup_event()). Mirrors
+    the existing watchdog threads' shape exactly — see
+    services/agent_pipeline_service.py for the actual pipeline logic, which
+    already isolates per-candidate failures so nothing here needs its own
+    fine-grained error handling beyond "don't let one bad cycle kill the
     thread"."""
     import time
     from .core.usage import SUPERADMIN_USER_IDS

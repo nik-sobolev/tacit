@@ -1,10 +1,10 @@
-"""Agent pipeline API — curated-creator management, the human approval gate
-before a framework reaches the distribution bot (which fans content out to X
-and Substack itself), and manual trigger/debug endpoints used during rollout
-(see the plan's manual-verification steps). All routes are protected by the
-same X-Recovery-Key header pattern as /billing/set-plan
-(backend/app/api/billing.py) rather than Clerk auth — this is an
-operator/admin surface, not an end-user one.
+"""Agent pipeline API — curated-creator management, a manual retry path for
+candidates whose distribution-bot send failed after publishing successfully
+(see agent_pipeline_service.py's module docstring -- the pipeline is fully
+automatic end to end, no approval gate), and manual trigger/debug endpoints
+used during rollout. All routes are protected by the same X-Recovery-Key
+header pattern as /billing/set-plan (backend/app/api/billing.py) rather than
+Clerk auth — this is an operator/admin surface, not an end-user one.
 """
 
 import os
@@ -139,15 +139,17 @@ async def run_cycle(request: Request):
 
 @router.get("/agent/pending")
 async def pending(request: Request):
-    """Frameworks published to Tacit and waiting on approval before they're
-    emailed to the distribution bot — the human checkpoint in the pipeline."""
+    """Candidates that published to Tacit successfully but whose automatic
+    distribution-bot send failed -- the manual-retry queue, not an approval
+    gate (the pipeline is fully automatic end to end)."""
     _require_recovery_key(request)
     return agent_pipeline_service.list_pending()
 
 
 @router.post("/agent/approve/{candidate_id}")
 async def approve(request: Request, candidate_id: str):
-    """Sends one approved framework to the distribution bot's inbound address."""
+    """Manually (re)sends one candidate's published framework to the
+    distribution bot's inbound address -- for retrying a failed automatic send."""
     _require_recovery_key(request)
     result = agent_pipeline_service.approve_and_send(candidate_id)
     if not result.get("ok"):

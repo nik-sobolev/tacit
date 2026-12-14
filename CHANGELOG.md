@@ -2,6 +2,24 @@
 
 All notable changes to Tacit are documented here.
 
+## [1.5.0.0] - 2026-12-13
+
+### Changed
+- **Agent pipeline is now fully automatic, end to end.** Removed the manual
+  approval gate between framework synthesis and the distribution-bot send —
+  by explicit decision, after being shown the risk (a real case from this
+  session, a well-made-but-off-brand framework, sat in the approval queue as
+  exactly what the gate was built to catch). Publishing to Tacit and sending
+  to the distribution bot (which fans content out to X and Substack itself)
+  both now happen automatically once a framework clears synthesis.
+- **Discovery cadence simplified to once a day.** Previously curated polling
+  ran every 3 hours with open discovery throttled internally to once per 24h;
+  both now run together on one daily schedule.
+- `/api/agent/pending` and `/api/agent/approve/{id}` are repurposed as a
+  manual-retry path for the one case that still needs human attention: a
+  framework that published to Tacit successfully but whose automatic
+  distribution-bot send failed.
+
 ## [1.4.2.0] - 2026-12-13
 
 ### Fixed
