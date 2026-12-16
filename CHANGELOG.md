@@ -2,6 +2,19 @@
 
 All notable changes to Tacit are documented here.
 
+## [1.5.3.0] - 2026-12-15
+
+### Fixed
+- **Open discovery could be starved out entirely by curated creators.**
+  Curated discovery ran first every cycle, so its candidates always had the
+  oldest timestamps and filled the single shared daily processing cap first —
+  with enough curated creators active, open discovery's "scan the web for
+  cool content" finds could sit queued and never actually get processed.
+  Replaced the one shared `MAX_CANDIDATES_PER_CYCLE` with two independent
+  budgets, `MAX_CURATED_PER_CYCLE` and `MAX_OPEN_DISCOVERY_PER_CYCLE` (5 each
+  by default — effectively doubling daily throughput, 10 vs 5), so neither
+  source can crowd out the other.
+
 ## [1.5.2.0] - 2026-12-15
 
 ### Fixed

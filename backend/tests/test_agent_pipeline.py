@@ -260,3 +260,36 @@ class TestProcessOneCandidateStateMachine:
             candidate = s.query(DiscoveredCandidateDB).filter_by(id="cand-3").first()
             assert candidate.status == "failed"
             assert "yt-dlp exploded" in candidate.error_message
+
+
+class TestPerSourceBudget:
+    """Regression test for a real production bug: curated discovery (inserted
+    first every cycle, so always the oldest/first-processed rows) could starve
+    out open discovery's "scan the web for cool content" finds entirely once
+    enough curated creators were active. Each source must get its own
+    guaranteed processing budget, not one shared pool."""
+
+    def test_open_discovery_is_not_starved_by_curated_volume(self, db, monkeypatch):
+        processed = []
+        monkeypatch.setattr(agent_pipeline_service, "_process_one_candidate",
+                             lambda candidate_id, *a, **k: processed.append(candidate_id))
+        monkeypatch.setattr(agent_pipeline_service, "run_discovery", lambda client: {"curated_found": 0, "open_found": 0})
+        monkeypatch.setattr(agent_pipeline_service, "MAX_CURATED_PER_CYCLE", 1)
+        monkeypatch.setattr(agent_pipeline_service, "MAX_OPEN_DISCOVERY_PER_CYCLE", 1)
+
+        with db.session_scope() as s:
+            # 3 curated candidates -- far more than curated's cap of 1 --
+            # alongside just 1 open_discovery candidate.
+            for i in range(3):
+                s.add(DiscoveredCandidateDB(id=f"curated-{i}", source="curated",
+                                             external_id=f"cvid{i}", url="https://x", status="discovered"))
+            s.add(DiscoveredCandidateDB(id="open-0", source="open_discovery",
+                                         external_id="ovid0", url="https://x", status="discovered"))
+
+        result = agent_pipeline_service.run_pipeline_cycle(
+            "owner-1", client=None, ingestion_service=None, graph_service=None, framework_service=None,
+        )
+
+        assert result["processed"] == 2  # 1 curated (capped) + 1 open_discovery (its own budget)
+        assert "open-0" in processed, "open_discovery candidate must be processed even with a flood of curated ones"
+        assert sum(1 for p in processed if p.startswith("curated-")) == 1
