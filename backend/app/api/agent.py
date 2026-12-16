@@ -116,10 +116,12 @@ async def discover_preview(request: Request):
 @router.post("/agent/run-cycle")
 async def run_cycle(request: Request):
     """Manually triggers one full pipeline cycle (discovery + up to
-    MAX_CANDIDATES_PER_CYCLE candidates through ingest/synthesize/publish).
-    Synchronous — can take a few minutes depending on how many new candidates
-    are found and how long transcription takes. Used for rollout steps 3-8
-    before the automatic daemon thread is ever turned on."""
+    MAX_CURATED_PER_CYCLE curated and MAX_OPEN_DISCOVERY_PER_CYCLE
+    open_discovery candidates through ingest/synthesize/publish -- separate
+    budgets, see agent_pipeline_service.py). Synchronous — can take a few
+    minutes depending on how many new candidates are found and how long
+    transcription takes. Used for rollout steps 3-8 before the automatic
+    daemon thread is ever turned on."""
     _require_recovery_key(request)
     engine = request.app.state.engine
     ingestion_service = request.app.state.ingestion_service

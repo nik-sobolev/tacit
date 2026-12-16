@@ -40,7 +40,12 @@ from .ingestion_service import IngestionService
 
 logger = structlog.get_logger()
 
-MAX_CANDIDATES_PER_CYCLE = int(os.getenv("MAX_CANDIDATES_PER_CYCLE", "5"))
+# Per-source budgets, NOT one shared pool -- a shared cap meant curated
+# discovery (inserted first every cycle, so always the oldest/first-processed
+# rows) could starve out open discovery entirely once enough curated
+# creators were active. Each source gets its own guaranteed room.
+MAX_CURATED_PER_CYCLE = int(os.getenv("MAX_CURATED_PER_CYCLE", "5"))
+MAX_OPEN_DISCOVERY_PER_CYCLE = int(os.getenv("MAX_OPEN_DISCOVERY_PER_CYCLE", "5"))
 
 
 def _insert_new_candidates(source: str, found: List[dict]) -> int:
@@ -202,20 +207,24 @@ def run_pipeline_cycle(
     graph_service: GraphService,
     framework_service: FrameworkService,
 ) -> dict:
-    """One full cycle: discover, then process up to MAX_CANDIDATES_PER_CYCLE
-    pending candidates. Never raises -- every failure mode is caught and
+    """One full cycle: discover, then process up to MAX_CURATED_PER_CYCLE
+    curated candidates AND up to MAX_OPEN_DISCOVERY_PER_CYCLE open_discovery
+    candidates -- separate budgets, not one shared pool (see those constants'
+    comment for why). Never raises -- every failure mode is caught and
     recorded per-candidate (see _process_one_candidate) or logged (discovery)."""
     discovery_counts = run_discovery(client)
 
     db = get_database()
     with db.session_scope() as session:
-        pending_ids = [
-            c.id for c in session.query(DiscoveredCandidateDB)
-            .filter(DiscoveredCandidateDB.status.in_(["discovered", "ingested"]))
-            .order_by(DiscoveredCandidateDB.discovered_at.asc())
-            .limit(MAX_CANDIDATES_PER_CYCLE)
-            .all()
-        ]
+        pending_ids = []
+        for source, cap in (("curated", MAX_CURATED_PER_CYCLE), ("open_discovery", MAX_OPEN_DISCOVERY_PER_CYCLE)):
+            pending_ids.extend(
+                c.id for c in session.query(DiscoveredCandidateDB)
+                .filter(DiscoveredCandidateDB.source == source, DiscoveredCandidateDB.status.in_(["discovered", "ingested"]))
+                .order_by(DiscoveredCandidateDB.discovered_at.asc())
+                .limit(cap)
+                .all()
+            )
 
     for candidate_id in pending_ids:
         _process_one_candidate(candidate_id, owner_id, ingestion_service, graph_service, framework_service)
