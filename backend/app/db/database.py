@@ -295,11 +295,12 @@ class WatchedCreatorDB(Base):
 
 class DiscoveredCandidateDB(Base):
     """Agent pipeline's state machine + dedup guard. One row per discovered
-    video, tracking it through ingest -> synthesize -> publish -> approve ->
-    email. The UniqueConstraint is what actually prevents the same video from
-    being discovered and processed twice -- across both curated and open
-    discovery, and across process restarts (an in-memory 'seen' set would not
-    survive a restart; this does). See services/agent_pipeline_service.py."""
+    video, tracking it through ingest -> synthesize -> publish -> email
+    (fully automatic, no approval step). The UniqueConstraint is what actually
+    prevents the same video from being discovered and processed twice --
+    across both curated and open discovery, and across process restarts (an
+    in-memory 'seen' set would not survive a restart; this does). See
+    services/agent_pipeline_service.py."""
     __tablename__ = "discovered_candidates"
     __table_args__ = (UniqueConstraint("source", "external_id", name="uq_candidate_source_external_id"),)
 
@@ -319,6 +320,21 @@ class DiscoveredCandidateDB(Base):
     error_message  = Column(Text, nullable=True)
     discovered_at  = Column(DateTime, default=datetime.utcnow)
     updated_at     = Column(DateTime, default=datetime.utcnow)
+
+
+class AgentPipelineStateDB(Base):
+    """Single-row persisted marker for "has the daily agent pipeline cycle
+    already run today (UTC)". Deliberately NOT an in-memory timer -- a plain
+    sleep(24h) loop re-anchors to whenever the process last booted, so a
+    Render restart/redeploy makes the cadence drift or double-fire. Comparing
+    against a persisted calendar date survives restarts correctly: a restart
+    mid-day just re-checks "did today's date already run" and does the right
+    thing either way. See main.py's _run_agent_pipeline_loop()."""
+    __tablename__ = "agent_pipeline_state"
+
+    id             = Column(String, primary_key=True)  # always "singleton"
+    last_run_date  = Column(String(10), nullable=True)  # "YYYY-MM-DD", UTC
+    last_run_at    = Column(DateTime, nullable=True)
 
 
 class Database:

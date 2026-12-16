@@ -2,6 +2,17 @@
 
 All notable changes to Tacit are documented here.
 
+## [1.5.1.0] - 2026-12-15
+
+### Fixed
+- **Agent pipeline's daily cadence no longer drifts on restart.** It was a
+  plain `sleep(24h)` loop anchored to whenever the process last booted — a
+  Render restart/redeploy mid-day reset that timer, so the automatic cycle
+  could fire again within the hour instead of 24h later (observed in
+  production). Replaced with a persisted `last_run_date` (UTC calendar day,
+  `AgentPipelineStateDB`) checked every 30 minutes — a restart now correctly
+  resumes "did today already run" instead of restarting the countdown.
+
 ## [1.5.0.0] - 2026-12-13
 
 ### Changed
