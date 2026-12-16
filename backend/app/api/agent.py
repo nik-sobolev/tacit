@@ -157,3 +157,23 @@ async def approve(request: Request, candidate_id: str):
     if not result.get("ok"):
         raise HTTPException(status_code=400, detail=result.get("error", "approval failed"))
     return result
+
+
+@router.post("/agent/unpublish/{node_id}")
+async def unpublish(request: Request, node_id: str):
+    """Unpublishes a node (sets shared=False) -- cleanup tool for duplicate or
+    bad publishes (e.g. the pre-dedup-fix window where the same video got
+    discovered via both curated and open_discovery, producing two separate
+    published cards for one interview). Does not delete the node or its
+    content, just removes it from the public /yt page's "shared" surface and
+    the Fresh off the canvas board."""
+    _require_recovery_key(request)
+    from ..db.database import NodeDB
+
+    db = get_database()
+    with db.session_scope() as session:
+        node = session.query(NodeDB).filter_by(id=node_id).first()
+        if not node:
+            raise HTTPException(status_code=404, detail="Node not found")
+        node.shared = False
+    return {"ok": True, "node_id": node_id}
