@@ -2,6 +2,15 @@
 
 All notable changes to Tacit are documented here.
 
+## [1.5.4.0] - 2026-12-15
+
+### Added
+- **`POST /api/agent/unpublish/{node_id}`** — operator cleanup tool, sets
+  `shared=False` on a node. Added to clean up two confirmed duplicate
+  publishes from the pre-dedup-fix window (same video discovered via both
+  curated and open_discovery, producing two separate cards for one
+  interview) without deleting the underlying content.
+
 ## [1.5.3.0] - 2026-12-15
 
 ### Fixed
