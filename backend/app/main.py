@@ -1525,38 +1525,59 @@ def _maybe_unload_idle_whisper_model(service, now: float = None) -> bool:
     return False
 
 
-AGENT_PIPELINE_INTERVAL_SECONDS = 24 * 60 * 60  # once a day -- both curated and
-                                                  # open discovery run together on
-                                                  # this one schedule (see
-                                                  # agent_pipeline_service.run_discovery)
+AGENT_PIPELINE_POLL_SECONDS = 30 * 60  # how often to check whether today's run is due
 
 
 def _run_agent_pipeline_loop():
     """Runs the agent pipeline (discover -> ingest -> synthesize -> publish ->
-    send to distribution bot, fully automatic end to end) once a day. Only
-    started when FEATURE_AGENT_PIPELINE=true (see startup_event()). Mirrors
-    the existing watchdog threads' shape exactly — see
-    services/agent_pipeline_service.py for the actual pipeline logic, which
-    already isolates per-candidate failures so nothing here needs its own
-    fine-grained error handling beyond "don't let one bad cycle kill the
-    thread"."""
+    send to distribution bot, fully automatic end to end) once per UTC
+    calendar day. Only started when FEATURE_AGENT_PIPELINE=true (see
+    startup_event()).
+
+    Deliberately NOT a sleep(24h) loop -- that anchors to whenever this
+    process last booted, so a Render restart/redeploy makes the cadence
+    drift or double-fire (confirmed in production: a mid-day redeploy caused
+    the automatic cycle to fire again within the hour, not 24h later).
+    Instead this polls every AGENT_PIPELINE_POLL_SECONDS and compares against
+    AgentPipelineStateDB's persisted last_run_date -- a restart just
+    re-checks "did today already run" and does the right thing either way.
+    See services/agent_pipeline_service.py for the actual pipeline logic,
+    which already isolates per-candidate failures."""
     import time
+    from datetime import datetime
     from .core.usage import SUPERADMIN_USER_IDS
+    from .db.database import get_database, AgentPipelineStateDB
     from .services import agent_pipeline_service
 
     time.sleep(90)  # let server + other startup threads settle first
     owner_id = sorted(SUPERADMIN_USER_IDS)[0]
+    db = get_database()
+
     while True:
         try:
-            result = agent_pipeline_service.run_pipeline_cycle(
-                owner_id=owner_id, client=engine.client,
-                ingestion_service=ingestion_service, graph_service=graph_service,
-                framework_service=framework_service,
-            )
-            logger.info("agent_pipeline_cycle_complete", **result)
+            today = datetime.utcnow().strftime("%Y-%m-%d")
+            with db.session_scope() as session:
+                state = session.query(AgentPipelineStateDB).filter_by(id="singleton").first()
+                already_ran_today = bool(state and state.last_run_date == today)
+
+            if not already_ran_today:
+                result = agent_pipeline_service.run_pipeline_cycle(
+                    owner_id=owner_id, client=engine.client,
+                    ingestion_service=ingestion_service, graph_service=graph_service,
+                    framework_service=framework_service,
+                )
+                logger.info("agent_pipeline_cycle_complete", **result)
+
+                with db.session_scope() as session:
+                    state = session.query(AgentPipelineStateDB).filter_by(id="singleton").first()
+                    if not state:
+                        state = AgentPipelineStateDB(id="singleton")
+                        session.add(state)
+                    state.last_run_date = today
+                    state.last_run_at = datetime.utcnow()
         except Exception as e:
             logger.error("agent_pipeline_cycle_error", error=str(e))
-        time.sleep(AGENT_PIPELINE_INTERVAL_SECONDS)
+        time.sleep(AGENT_PIPELINE_POLL_SECONDS)
 
 
 def _recover_stuck_nodes():
