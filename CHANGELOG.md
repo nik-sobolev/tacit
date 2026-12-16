@@ -2,6 +2,26 @@
 
 All notable changes to Tacit are documented here.
 
+## [1.5.2.0] - 2026-12-15
+
+### Fixed
+- **A video discovered by both curated and open discovery could be processed
+  and emailed twice.** Confirmed in production: Daniel Kokotajlo's framework
+  was sent to the distribution bot twice in one day. The dedup check was
+  scoped to `(source, external_id)`; now checks `external_id` alone,
+  globally, regardless of which discovery mode found it.
+- **Framework synthesis and open discovery now exclude politics, war/
+  geopolitics, and criminal-activity content.** With no human review before
+  publishing, this content class shouldn't reach a public business/startup
+  newsletter at all. Added as an explicit exclusion in both the synthesis
+  prompt (treated like "insufficient content" — skipped, not published) and
+  the open-discovery search prompt (excluded at the source).
+
+### Added
+- Three new curated creators: Lenny's Podcast, Founders Podcast (David
+  Senra), The Diary Of A CEO — diversifies beyond the single test creator
+  (Lex Fridman) that had been the only curated source so far.
+
 ## [1.5.1.0] - 2026-12-15
 
 ### Fixed

@@ -32,10 +32,15 @@ YOUTUBE_RSS_URL = "https://www.youtube.com/feeds/videos.xml"
 _ATOM_NS = {"atom": "http://www.w3.org/2005/Atom", "yt": "http://www.youtube.com/xml/schemas/2015"}
 
 
-def _already_known(session, source: str, external_id: str) -> bool:
+def _already_known(session, external_id: str) -> bool:
+    """Checked globally by external_id alone -- NOT scoped by source. The DB's
+    UniqueConstraint is on (source, external_id), which would otherwise let
+    the same video be discovered and sent twice: once via curated, once via
+    open_discovery (confirmed in production: Daniel Kokotajlo's framework was
+    emailed twice this way before this fix)."""
     return (
         session.query(DiscoveredCandidateDB)
-        .filter_by(source=source, external_id=external_id)
+        .filter_by(external_id=external_id)
         .first()
         is not None
     )
@@ -67,7 +72,7 @@ def discover_curated() -> List[Dict[str, Any]]:
                 if video_id_el is None or not (video_id_el.text or "").strip():
                     continue
                 video_id = video_id_el.text.strip()
-                if _already_known(session, "curated", video_id):
+                if _already_known(session, video_id):
                     continue
                 candidates.append({
                     "external_id": video_id,
@@ -82,7 +87,12 @@ def discover_curated() -> List[Dict[str, Any]]:
 _OPEN_DISCOVERY_PROMPT = """Search the web for notable interviews, podcast episodes, or long-form \
 conversations published in the last few days, featuring a well-known founder, \
 executive, researcher, author, or other public figure whose thinking would be \
-worth extracting into a structured framework.
+worth extracting into a structured framework for a business/startup audience.
+
+Do NOT include anything primarily about: partisan politics, war/military \
+conflict/geopolitics, or criminal activity -- this feeds a publicly-published \
+newsletter with no human review before posting, so err on the side of \
+excluding borderline cases rather than including them.
 
 Return ONLY a JSON array (no other text), each item shaped exactly like:
 {"title": "...", "url": "https://www.youtube.com/watch?v=...", "persona_name": "..."}
@@ -128,7 +138,7 @@ def discover_open(client: Anthropic) -> List[Dict[str, Any]]:
             if not video_id_match:
                 continue
             video_id = video_id_match.group(1)
-            if _already_known(session, "open_discovery", video_id):
+            if _already_known(session, video_id):
                 continue
             candidates.append({
                 "external_id": video_id,

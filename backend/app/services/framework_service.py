@@ -91,6 +91,13 @@ numbered principles. Each principle needs a short title, a one-paragraph \
 explanation, and ONE short supporting quote that appears VERBATIM in the \
 transcript above (do not paraphrase as a quote — copy the exact words).
 
+OUT OF SCOPE -- this publishes automatically to a public business/startup \
+newsletter with no human review, so do NOT extract a framework (regardless \
+of how well-structured the thinking is) if the transcript's primary subject \
+is: partisan politics, war or military conflict/geopolitics, or criminal \
+activity (even if framed as a "lessons learned" story, e.g. an ex-criminal's \
+playbook). Treat these exactly like "not enough content" below.
+
 Return ONLY this JSON object, no other text:
 {{
   "framework_title": "<Persona>'s Framework for <Topic>",
@@ -103,7 +110,8 @@ Return ONLY this JSON object, no other text:
 
 If this transcript does NOT contain enough distinct, structured thinking to \
 support a genuine named framework (e.g. it's small talk, promotional, or too \
-shallow), instead return exactly:
+shallow) OR its primary subject is out of scope per above, instead return \
+exactly:
 {{"sufficient_content": false}}"""
 
     @staticmethod

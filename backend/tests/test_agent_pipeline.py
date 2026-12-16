@@ -53,18 +53,20 @@ class TestDedup:
         with db.session_scope() as s:
             assert s.query(DiscoveredCandidateDB).count() == 2
 
-    def test_different_sources_do_not_collide(self, db):
-        """Same external_id from two different discovery modes must both be kept
-        -- the unique constraint is on (source, external_id), not external_id alone."""
+    def test_same_video_from_different_sources_is_not_duplicated(self, db):
+        """Regression test for a real production bug: the same video surfacing
+        via both curated and open_discovery got processed and emailed TWICE
+        (Daniel Kokotajlo's framework went out to X/Substack twice in one
+        day). Dedup must be global by external_id, not scoped by source."""
         n1 = agent_pipeline_service._insert_new_candidates("curated", [
             {"external_id": "vid123", "url": "https://x", "creator_name": "A"},
         ])
         n2 = agent_pipeline_service._insert_new_candidates("open_discovery", [
             {"external_id": "vid123", "url": "https://x", "creator_name": "A"},
         ])
-        assert n1 == 1 and n2 == 1
+        assert n1 == 1 and n2 == 0
         with db.session_scope() as s:
-            assert s.query(DiscoveredCandidateDB).count() == 2
+            assert s.query(DiscoveredCandidateDB).count() == 1
 
 
 class TestFrameworkJsonParsing:

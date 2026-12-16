@@ -48,8 +48,11 @@ def _insert_new_candidates(source: str, found: List[dict]) -> int:
     inserted = 0
     with db.session_scope() as session:
         for item in found:
+            # Deliberately NOT scoped by source -- the same video surfacing via
+            # both curated and open_discovery must only ever be processed/sent
+            # once. See discovery_service._already_known's matching fix.
             exists = session.query(DiscoveredCandidateDB).filter_by(
-                source=source, external_id=item["external_id"]
+                external_id=item["external_id"]
             ).first()
             if exists:
                 continue
