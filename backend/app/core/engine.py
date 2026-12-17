@@ -1497,8 +1497,18 @@ The user is looking for specific information from their knowledge base.
 
     # ==================== CLAUDE API ====================
 
+    # 529 = Anthropic overloaded; 429 = rate limited. Both are transient and
+    # worth retrying with backoff -- 429 previously fell straight through to
+    # the caller's generic except-and-apologize (see _generate_response),
+    # which meant EVERY chat message failed instantly, with no retry, for as
+    # long as the account stayed rate-limited. Confirmed in production: the
+    # agent pipeline's bursty candidate processing (10 real Claude calls in
+    # ~5 minutes) shares this same API key/account with user-facing chat, and
+    # a burst was enough to make chat fail on every single message.
+    _RETRYABLE_STATUS_CODES = {529, 429}
+
     def _call_claude_with_retry(self, system_prompt, messages, max_retries=3, **kwargs):
-        """Call Claude API with retry on 529 overloaded errors."""
+        """Call Claude API with retry on 529 (overloaded) and 429 (rate limited)."""
         for attempt in range(max_retries):
             try:
                 return self.client.messages.create(
@@ -1510,9 +1520,9 @@ The user is looking for specific information from their knowledge base.
                     **kwargs
                 )
             except APIStatusError as e:
-                if e.status_code == 529 and attempt < max_retries - 1:
+                if e.status_code in self._RETRYABLE_STATUS_CODES and attempt < max_retries - 1:
                     wait = 2 ** attempt
-                    logger.warning("claude_overloaded_retrying", attempt=attempt + 1, wait=wait)
+                    logger.warning("claude_retryable_error_retrying", status_code=e.status_code, attempt=attempt + 1, wait=wait)
                     time.sleep(wait)
                 else:
                     raise

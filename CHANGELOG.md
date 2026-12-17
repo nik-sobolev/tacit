@@ -2,6 +2,21 @@
 
 All notable changes to Tacit are documented here.
 
+## [1.5.5.0] - 2026-12-16
+
+### Fixed
+- **Ask Tacit chat failed on every message with "I'm having a technical
+  issue" for as long as the account was rate-limited.** Confirmed in
+  production: the agent pipeline's bursty candidate processing (10 real
+  Claude calls in ~5 minutes) shares the same Anthropic API key/account as
+  user-facing chat, and a burst triggered a 429 (rate limited) response.
+  `_call_claude_with_retry` only retried on 529 (overloaded) — 429 fell
+  straight through on the first attempt, with no backoff, so chat broke
+  completely until the rate limit cleared on its own. Now retries on both.
+- **Paced the agent pipeline's own calls** to stop causing this in the first
+  place — a 15-second gap between candidates within one cycle, instead of
+  processing them back-to-back as fast as possible.
+
 ## [1.5.4.0] - 2026-12-15
 
 ### Added

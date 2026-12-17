@@ -276,6 +276,7 @@ class TestPerSourceBudget:
         monkeypatch.setattr(agent_pipeline_service, "run_discovery", lambda client: {"curated_found": 0, "open_found": 0})
         monkeypatch.setattr(agent_pipeline_service, "MAX_CURATED_PER_CYCLE", 1)
         monkeypatch.setattr(agent_pipeline_service, "MAX_OPEN_DISCOVERY_PER_CYCLE", 1)
+        monkeypatch.setattr(agent_pipeline_service, "CANDIDATE_PROCESSING_DELAY_SECONDS", 0)
 
         with db.session_scope() as s:
             # 3 curated candidates -- far more than curated's cap of 1 --
