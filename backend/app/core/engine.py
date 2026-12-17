@@ -1508,13 +1508,23 @@ The user is looking for specific information from their knowledge base.
     _RETRYABLE_STATUS_CODES = {529, 429}
 
     def _call_claude_with_retry(self, system_prompt, messages, max_retries=3, **kwargs):
-        """Call Claude API with retry on 529 (overloaded) and 429 (rate limited)."""
+        """Call Claude API with retry on 529 (overloaded) and 429 (rate limited).
+
+        temperature is passed via kwargs, not a fixed named parameter, so a
+        caller can omit it entirely -- confirmed in production:
+        "Messages.create() got an unexpected keyword argument 'temperature'",
+        a real TypeError (not an API validation error) meaning the installed
+        anthropic SDK's method signature didn't accept it at all for this
+        call shape. requirements.txt pins anthropic>=0.40.0 with no upper
+        bound, so production and local dev can silently resolve to different
+        SDK versions on a fresh `pip install` -- exactly what a day of many
+        redeploys would trigger. See requirements.txt's pin for the other
+        half of this fix."""
         for attempt in range(max_retries):
             try:
                 return self.client.messages.create(
                     model=self.config.default_model,
                     max_tokens=self.config.max_tokens,
-                    temperature=self.config.temperature,
                     system=system_prompt,
                     messages=messages,
                     **kwargs
