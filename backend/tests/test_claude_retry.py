@@ -38,6 +38,21 @@ def engine(monkeypatch):
     return e
 
 
+class TestNoTemperatureKwarg:
+    def test_does_not_pass_temperature(self, engine):
+        """Regression test for a real production incident: an unpinned
+        anthropic>=0.40.0 let prod and local dev silently resolve to
+        different SDK versions, and one of them raised a raw TypeError --
+        "Messages.create() got an unexpected keyword argument 'temperature'"
+        -- breaking chat on every single message. Fixed by both no longer
+        passing temperature here and pinning the SDK version exactly (see
+        requirements.txt); this test guards the code-level half of that fix."""
+        engine.client.messages.create.return_value = "success"
+        engine._call_claude_with_retry("system", [])
+        _, kwargs = engine.client.messages.create.call_args
+        assert "temperature" not in kwargs
+
+
 class TestRetryableStatusCodes:
     def test_retries_on_529_overloaded(self, engine):
         engine.client.messages.create.side_effect = [_status_error(529), "success"]

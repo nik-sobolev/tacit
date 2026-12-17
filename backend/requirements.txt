@@ -5,7 +5,13 @@ python-multipart==0.0.6
 slowapi>=0.1.9  # Rate limiting
 
 # AI & Embeddings
-anthropic>=0.40.0
+# Pinned exact, not >= -- confirmed in production: an unpinned floor let prod
+# and local dev silently resolve to different SDK versions on a fresh
+# `pip install` (a day of many redeploys was enough to trigger it), and one
+# of those versions didn't accept a `temperature` kwarg on Messages.create()
+# the same way, breaking chat with a raw TypeError. 0.85.0 is the version
+# confirmed working locally when this was diagnosed.
+anthropic==0.85.0
 chromadb==0.4.22
 numpy<2.0
 

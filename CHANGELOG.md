@@ -2,6 +2,22 @@
 
 All notable changes to Tacit are documented here.
 
+## [1.5.7.0] - 2026-12-16
+
+### Fixed
+- **Found the real cause of the Ask Tacit chat failures** — not rate
+  limiting after all. Production logs showed the actual error:
+  `Messages.create() got an unexpected keyword argument 'temperature'`, a
+  raw Python TypeError, not an API error. `requirements.txt` pinned
+  `anthropic>=0.40.0` with no upper bound, so production and local dev could
+  silently resolve to different SDK versions on a fresh `pip install` — a
+  day of many redeploys was enough to trigger exactly that drift. Pinned
+  `anthropic==0.85.0` exactly, and stopped passing `temperature` as a fixed
+  parameter in `_call_claude_with_retry` (callers can still pass it via
+  kwargs if ever needed). The earlier 429-retry and pipeline-pacing fixes
+  this session were real improvements but were treating a symptom, not this
+  root cause.
+
 ## [1.5.6.0] - 2026-12-16
 
 ### Changed
