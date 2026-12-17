@@ -2,6 +2,23 @@
 
 All notable changes to Tacit are documented here.
 
+## [1.5.8.0] - 2026-12-16
+
+### Fixed
+- **Actually fixed the Ask Tacit chat failures this time** — the previous
+  fix (pinning `anthropic==0.85.0`, v1.5.7.0) was real but incomplete: it
+  surfaced a second, pre-existing incompatibility between that SDK version
+  and the still-pinned `pydantic==2.5.0`. Reproduced the exact failure in an
+  isolated venv built strictly from `requirements.txt` (not the author's
+  polluted local environment, which had a much newer, accidentally-working
+  pydantic already installed and never caught this): sending a prior
+  response's tool-use content blocks back into a second `messages.create()`
+  call — exactly what a multi-search chat conversation does — raised
+  `argument 'by_alias': 'NoneType' object cannot be converted to 'PyBool'`,
+  a `pydantic_core`-level `TypeError`. Pinned `pydantic==2.13.5`; confirmed
+  the exact same reproduction succeeds with this version, and the full test
+  suite passes, both inside that same clean venv.
+
 ## [1.5.7.0] - 2026-12-16
 
 ### Fixed
