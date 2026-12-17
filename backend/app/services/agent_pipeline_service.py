@@ -23,6 +23,7 @@ thing the gate was built to catch).
 """
 
 import os
+import time
 import uuid
 from datetime import datetime
 from types import SimpleNamespace
@@ -46,6 +47,12 @@ logger = structlog.get_logger()
 # creators were active. Each source gets its own guaranteed room.
 MAX_CURATED_PER_CYCLE = int(os.getenv("MAX_CURATED_PER_CYCLE", "5"))
 MAX_OPEN_DISCOVERY_PER_CYCLE = int(os.getenv("MAX_OPEN_DISCOVERY_PER_CYCLE", "5"))
+
+# Gap between candidates within one cycle -- shares the Claude API key/account
+# with user-facing chat; a tight burst of candidates (each 2+ real calls) can
+# trigger rate limiting that breaks chat for every message until it clears.
+# See run_pipeline_cycle's comment at the call site.
+CANDIDATE_PROCESSING_DELAY_SECONDS = int(os.getenv("AGENT_PIPELINE_CANDIDATE_DELAY_SECONDS", "15"))
 
 
 def _insert_new_candidates(source: str, found: List[dict]) -> int:
@@ -226,8 +233,18 @@ def run_pipeline_cycle(
                 .all()
             )
 
-    for candidate_id in pending_ids:
+    for i, candidate_id in enumerate(pending_ids):
         _process_one_candidate(candidate_id, owner_id, ingestion_service, graph_service, framework_service)
+        # Pace the calls -- each candidate costs 2+ real Claude calls (node
+        # enrichment + framework synthesis), and this shares the same API
+        # key/account as user-facing chat. Confirmed in production: a burst
+        # of 10 candidates in ~5 minutes triggered rate limiting that broke
+        # chat for every message until it cleared. A small gap between
+        # candidates keeps the pipeline's own usage from bursting, independent
+        # of _call_claude_with_retry's 429 retry (that's the safety net;
+        # this is the actual fix for not needing the net in the first place).
+        if i < len(pending_ids) - 1:
+            time.sleep(CANDIDATE_PROCESSING_DELAY_SECONDS)
 
     return {**discovery_counts, "processed": len(pending_ids)}
 
