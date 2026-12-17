@@ -45,8 +45,8 @@ logger = structlog.get_logger()
 # discovery (inserted first every cycle, so always the oldest/first-processed
 # rows) could starve out open discovery entirely once enough curated
 # creators were active. Each source gets its own guaranteed room.
-MAX_CURATED_PER_CYCLE = int(os.getenv("MAX_CURATED_PER_CYCLE", "5"))
-MAX_OPEN_DISCOVERY_PER_CYCLE = int(os.getenv("MAX_OPEN_DISCOVERY_PER_CYCLE", "5"))
+MAX_CURATED_PER_CYCLE = int(os.getenv("MAX_CURATED_PER_CYCLE", "2"))
+MAX_OPEN_DISCOVERY_PER_CYCLE = int(os.getenv("MAX_OPEN_DISCOVERY_PER_CYCLE", "2"))
 
 # Gap between candidates within one cycle -- shares the Claude API key/account
 # with user-facing chat; a tight burst of candidates (each 2+ real calls) can

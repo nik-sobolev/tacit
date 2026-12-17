@@ -2,6 +2,17 @@
 
 All notable changes to Tacit are documented here.
 
+## [1.5.6.0] - 2026-12-16
+
+### Changed
+- **Lowered default daily agent pipeline volume from 10 to 4** (2 curated +
+  2 open_discovery, down from 5+5). Production hit an OOM crash-loop (502s)
+  and sustained API rate-limiting (breaking chat) after a day of heavy
+  pipeline activity — this is a real resource/throughput tradeoff, not just
+  the earlier pacing fix, and 4/day is a safer baseline until the underlying
+  memory usage is profiled and hardened properly. Still overridable via
+  `MAX_CURATED_PER_CYCLE`/`MAX_OPEN_DISCOVERY_PER_CYCLE`.
+
 ## [1.5.5.0] - 2026-12-16
 
 ### Fixed
