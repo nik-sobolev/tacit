@@ -36,7 +36,15 @@ stripe>=5.0.0
 
 # Utilities
 python-dotenv==1.0.0
-pydantic==2.5.0
+# Was 2.5.0 -- confirmed incompatible with anthropic==0.85.0's internal
+# request-serialization for multi-turn tool-use conversations (passing a
+# prior response's content blocks, e.g. ServerToolUseBlock/
+# WebSearchToolResultBlock, back into a later `messages.create()` call
+# raised "argument 'by_alias': 'NoneType' object cannot be converted to
+# 'PyBool'" -- a pydantic_core-level TypeError, not an API error).
+# Reproduced the failure and the fix in an isolated venv built strictly from
+# this file before pinning.
+pydantic==2.13.5
 structlog==24.1.0
 python-dateutil==2.8.2
 pytz==2024.1
