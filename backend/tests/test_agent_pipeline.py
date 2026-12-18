@@ -23,11 +23,11 @@ from backend.app.services.framework_service import FrameworkService
 from backend.app.services.graph_service import GraphService
 
 
-def _make_node(db, node_id, user_id="owner-1", status="done", node_meta=None):
+def _make_node(db, node_id, user_id="owner-1", status="done", node_meta=None, url=None):
     with db.session_scope() as s:
         s.add(NodeDB(
             id=node_id, user_id=user_id, type="youtube", title="Test Video",
-            content="full transcript text", status=status,
+            content="full transcript text", status=status, url=url,
             node_meta=node_meta or {}, created_at=datetime.utcnow(),
         ))
 
@@ -260,6 +260,81 @@ class TestProcessOneCandidateStateMachine:
             candidate = s.query(DiscoveredCandidateDB).filter_by(id="cand-3").first()
             assert candidate.status == "failed"
             assert "yt-dlp exploded" in candidate.error_message
+
+
+class TestDedupAgainstExistingCanvasNode:
+    """Regression test for a real production bug: the same YouTube video
+    (Melvin Johnson's Google Gemini interview) got ingested twice under the
+    owner's account, producing two separate published cards. Root cause:
+    _process_one_candidate calls ingestion_service.ingest_url() directly,
+    bypassing /api/ingest.py's per-user duplicate-URL check (that check lives
+    in the HTTP route handler, not in ingest_url() itself). The fix mirrors
+    that endpoint's normalize_url comparison against the owner's existing
+    nodes before ever calling ingest_url()."""
+
+    def test_skips_ingestion_when_url_already_on_owners_canvas(self, db):
+        _make_node(db, "node-existing", status="done",
+                   url="https://www.youtube.com/watch?v=abc123")
+        with db.session_scope() as s:
+            s.add(DiscoveredCandidateDB(
+                id="cand-dup", source="curated", external_id="vid-dup",
+                url="https://youtu.be/abc123", status="discovered",
+            ))
+
+        class _ExplodingIngestionService:
+            def ingest_url(self, url, user_id):
+                raise AssertionError("ingest_url must not be called for a video already on the owner's canvas")
+
+        agent_pipeline_service._process_one_candidate(
+            "cand-dup", "owner-1",
+            _ExplodingIngestionService(), _FakeGraphService(), _FakeFrameworkService(None),
+        )
+
+        with db.session_scope() as s:
+            candidate = s.query(DiscoveredCandidateDB).filter_by(id="cand-dup").first()
+            assert candidate.status == "skipped"
+            assert candidate.node_id == "node-existing"
+            assert "already on owner's canvas" in candidate.error_message
+            assert s.query(NodeDB).count() == 1  # no duplicate node created
+
+    def test_existing_node_owned_by_a_different_user_does_not_block_ingestion(self, db):
+        _make_node(db, "node-other-user", user_id="owner-2", status="done",
+                   url="https://www.youtube.com/watch?v=abc123")
+        _make_node(db, "node-new", status="processing")
+        with db.session_scope() as s:
+            s.add(DiscoveredCandidateDB(
+                id="cand-ok", source="curated", external_id="vid-ok",
+                url="https://www.youtube.com/watch?v=abc123", status="discovered",
+            ))
+
+        agent_pipeline_service._process_one_candidate(
+            "cand-ok", "owner-1",
+            _FakeIngestionService("node-new"), _FakeGraphService(), _FakeFrameworkService(None),
+        )
+
+        with db.session_scope() as s:
+            candidate = s.query(DiscoveredCandidateDB).filter_by(id="cand-ok").first()
+            assert candidate.status == "skipped"  # from the no-sufficient-content path, not the dedup path
+            assert candidate.node_id == "node-new"
+
+    def test_existing_errored_node_does_not_block_reingestion(self, db):
+        _make_node(db, "node-errored", status="error",
+                   url="https://www.youtube.com/watch?v=abc123")
+        _make_node(db, "node-new-2", status="processing")
+        with db.session_scope() as s:
+            s.add(DiscoveredCandidateDB(
+                id="cand-retry", source="curated", external_id="vid-retry",
+                url="https://www.youtube.com/watch?v=abc123", status="discovered",
+            ))
+
+        agent_pipeline_service._process_one_candidate(
+            "cand-retry", "owner-1",
+            _FakeIngestionService("node-new-2"), _FakeGraphService(), _FakeFrameworkService(None),
+        )
+
+        with db.session_scope() as s:
+            candidate = s.query(DiscoveredCandidateDB).filter_by(id="cand-retry").first()
+            assert candidate.node_id == "node-new-2"
 
 
 class TestPerSourceBudget:
