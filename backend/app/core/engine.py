@@ -896,7 +896,10 @@ The user is looking for specific information from their knowledge base.
             "name": "search_canvas_nodes",
             "description": (
                 "Search the canvas for nodes (YouTube videos, articles, web pages) "
-                "by topic, title, or content. Returns matching node IDs and titles."
+                "by topic, title, or content. Returns matching node IDs and titles only "
+                "-- NOT the actual transcript/article text. If the user wants specific "
+                "details, exact quotes, or a close reading of one result, call "
+                "get_node_content with its ID next."
             ),
             "input_schema": {
                 "type": "object",
@@ -907,6 +910,28 @@ The user is looking for specific information from their knowledge base.
                     }
                 },
                 "required": ["query"]
+            }
+        },
+        {
+            "name": "get_node_content",
+            "description": (
+                "Fetch the FULL transcript/article text of one specific canvas node by its "
+                "ID, not just its title/summary. Use this whenever the user asks for "
+                "specific quotes, exact details, or a close reading of one particular "
+                "video/article (e.g. 'what exactly did they say about X', 'list every "
+                "product mentioned', 'pull the exact line where...') -- search_canvas_nodes "
+                "alone only returns titles, not content, and is not enough to answer these. "
+                "Call search_canvas_nodes first to find the right node ID, then call this."
+            ),
+            "input_schema": {
+                "type": "object",
+                "properties": {
+                    "node_id": {
+                        "type": "string",
+                        "description": "ID of the node to read in full, from search_canvas_nodes's results"
+                    }
+                },
+                "required": ["node_id"]
             }
         },
         {
@@ -1123,6 +1148,40 @@ The user is looking for specific information from their knowledge base.
                 for n in nodes
                 if n["id"] in owned_ids
             ]
+
+        if name == "get_node_content":
+            # Fetches straight from NodeDB.content, NOT the vector DB's embedded
+            # document text -- the latter is truncated to the first 3000 chars
+            # at embed time (see graph_service.process_node's embed_text), which
+            # is fine for similarity search but useless for "read the whole
+            # thing" requests. A long transcript can be tens of thousands of
+            # characters; capped defensively well above that so a close reading
+            # works for any realistic video/article length, with a clear note
+            # if something genuinely exceeds it rather than silently truncating.
+            node_id = inputs.get("node_id", "")
+            if not node_id:
+                return {"error": "node_id is required"}
+            # Generous on purpose -- Claude's context window comfortably fits this
+            # alongside the rest of a conversation, and a multi-hour podcast
+            # transcript can run well past 100k characters (confirmed: a real
+            # transcript in this canvas is ~194k chars).
+            MAX_CONTENT_CHARS = 400_000
+            db_session = self.db.get_session()
+            try:
+                node = db_session.query(NodeDB).filter_by(id=node_id, user_id=self._current_user_id).first()
+                if not node:
+                    return {"error": "Node not found or not owned by user"}
+                content = node.content or ""
+                truncated = len(content) > MAX_CONTENT_CHARS
+                return {
+                    "id": node.id,
+                    "title": node.title or "Untitled",
+                    "summary": node.summary or "",
+                    "content": content[:MAX_CONTENT_CHARS],
+                    "truncated": truncated,
+                }
+            finally:
+                db_session.close()
 
         if name == "create_canvas_edge":
             source_id = inputs.get("source_id", "")
