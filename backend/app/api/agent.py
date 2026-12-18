@@ -177,3 +177,41 @@ async def unpublish(request: Request, node_id: str):
             raise HTTPException(status_code=404, detail="Node not found")
         node.shared = False
     return {"ok": True, "node_id": node_id}
+
+
+@router.get("/agent/debug/nodes-for-video/{video_id}")
+async def debug_nodes_for_video(request: Request, video_id: str):
+    """Diagnostic: lists every NodeDB row (any user) matching a given YouTube
+    video_id, with enough detail to tell whether a canvas showing the same
+    video twice is a genuine duplicate row or something else. Added after a
+    real incident: a video appeared as two separate cards with different
+    titles/tags on the owner's canvas despite only one DiscoveredCandidateDB
+    row existing for it -- needed visibility into NodeDB directly to
+    diagnose since this operator surface otherwise has no Clerk-authenticated
+    access to /api/graph."""
+    _require_recovery_key(request)
+    from ..db.database import NodeDB
+
+    db = get_database()
+    with db.session_scope() as session:
+        candidates = (
+            session.query(NodeDB)
+            .filter(NodeDB.type == "youtube", NodeDB.url.contains(video_id))
+            .order_by(NodeDB.created_at.asc())
+            .all()
+        )
+        matches = [n for n in candidates if (n.node_meta or {}).get("video_id") == video_id]
+        return [
+            {
+                "node_id": n.id,
+                "user_id": n.user_id,
+                "title": n.title,
+                "status": n.status,
+                "shared": n.shared,
+                "created_at": n.created_at.isoformat() if n.created_at else None,
+                "processed_at": n.processed_at.isoformat() if n.processed_at else None,
+                "shared_at": n.shared_at.isoformat() if n.shared_at else None,
+                "tags": n.tags,
+            }
+            for n in matches
+        ]
