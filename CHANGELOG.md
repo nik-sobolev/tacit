@@ -2,6 +2,22 @@
 
 All notable changes to Tacit are documented here.
 
+## [1.6.0.0] - 2026-12-17
+
+### Added
+- **Ask Tacit can now actually read a tile's full content.** Real user
+  report: asking for specific quotes/exact details from a published
+  transcript failed unless the transcript was manually pasted into chat.
+  Root cause: `search_canvas_nodes` only ever returned titles/URLs, never
+  content — there was no tool that could read a node's text at all. New
+  `get_node_content` tool fetches a node's full, untruncated transcript
+  straight from the database (not the vector DB's search-index copy, which
+  is separately truncated to 3000 characters at embed time for similarity
+  search — irrelevant here since this reads the real stored content).
+  Verified end-to-end against a real ~194k-character transcript: the model
+  now finds the right node via search, reads it in full, and returns
+  accurate verbatim quotes with no manual pasting.
+
 ## [1.5.8.0] - 2026-12-16
 
 ### Fixed
