@@ -2,6 +2,24 @@
 
 All notable changes to Tacit are documented here.
 
+## [1.6.1.0] - 2026-12-17
+
+### Fixed
+- **Agent pipeline no longer creates duplicate cards for the same video.**
+  Real production bug: a Melvin Johnson / Google Gemini interview was
+  ingested twice under the owner's account, 38 seconds apart, producing two
+  published tiles for one interview. Root cause: `_process_one_candidate`
+  calls `ingestion_service.ingest_url()` directly, which bypasses
+  `/api/ingest.py`'s per-user duplicate-URL check entirely — that check only
+  lives in the HTTP route handler, never in `ingest_url()` itself. The
+  pipeline now mirrors that same `normalize_url` comparison against the
+  owner's existing canvas nodes before ever calling `ingest_url()`; a video
+  already present (saved manually, or by an earlier pipeline run) is marked
+  `skipped` and pointed at the existing node instead of being re-ingested.
+  The confirmed duplicate node was unpublished manually; three new
+  regression tests cover the skip path, that another user's node never
+  blocks ingestion, and that a previously-errored node never blocks a retry.
+
 ## [1.6.0.0] - 2026-12-17
 
 ### Added

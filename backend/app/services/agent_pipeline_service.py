@@ -37,7 +37,7 @@ from . import discovery_service
 from .email_service import render_framework_email, send_to_distribution_inbox
 from .framework_service import FrameworkService
 from .graph_service import GraphService
-from .ingestion_service import IngestionService
+from .ingestion_service import IngestionService, normalize_url
 
 logger = structlog.get_logger()
 
@@ -119,6 +119,32 @@ def _process_one_candidate(
 
     try:
         if status == "discovered":
+            # Confirmed in production: this call bypassed /api/ingest.py's
+            # per-user duplicate-URL check entirely (that check lives in the
+            # HTTP route handler, not in ingestion_service.ingest_url() itself,
+            # and the pipeline calls the latter directly) -- the exact same
+            # video got ingested a second time under the same owner account,
+            # producing two separate published cards for one interview.
+            # Mirrors that endpoint's normalize_url comparison so a video
+            # already on the owner's canvas (saved manually, or by an earlier
+            # pipeline run) is never re-ingested.
+            target = normalize_url(url)
+            with db.session_scope() as session:
+                existing = next(
+                    (n for n in session.query(NodeDB).filter_by(user_id=owner_id).filter(NodeDB.url.isnot(None))
+                     if normalize_url(n.url) == target and n.status != "error"),
+                    None,
+                )
+                existing_id = existing.id if existing else None
+            if existing_id:
+                with db.session_scope() as session:
+                    candidate = session.query(DiscoveredCandidateDB).filter_by(id=candidate_id).first()
+                    candidate.status = "skipped"
+                    candidate.node_id = existing_id
+                    candidate.error_message = f"already on owner's canvas as node {existing_id} -- not re-ingested"
+                    candidate.updated_at = datetime.utcnow()
+                return
+
             node = ingestion_service.ingest_url(url=url, user_id=owner_id)
             graph_service.process_node(node.id)
 
