@@ -753,13 +753,18 @@ async function fetchCanvasSummary() {
     }
 }
 
+let graphLoadAttempts = 0;
 async function loadGraph() {
     beginCanvasLoading();
     fetchCanvasSummary(); // fire-and-forget; personalizes the loader early
 
     try {
         const res = await apiFetch(`${API_BASE}/graph`);
+        // A 502/503 from Render (restart / OOM) comes back as HTML — surface it
+        // as a clear failure instead of a JSON parse error.
+        if (!res.ok) throw new Error(`graph HTTP ${res.status}`);
         const data = await res.json();
+        graphLoadAttempts = 0;
         graphData = data;
         renderGraph(data);
         flagDuplicates();
@@ -768,7 +773,11 @@ async function loadGraph() {
         console.error('[Tacit] loadGraph error:', e);
         finishCanvasLoading('error');
         showToast('Could not load your canvas — retrying…', 'error');
-        setTimeout(() => { if (canvasLoadStatus === 'error') loadGraph(); }, 2000);
+        // Exponential backoff (2s, 4s, 8s ... capped at 30s) so a struggling
+        // server isn't hammered every 2s forever.
+        graphLoadAttempts++;
+        const delay = Math.min(30000, 2000 * 2 ** (graphLoadAttempts - 1));
+        setTimeout(() => { if (canvasLoadStatus === 'error') loadGraph(); }, delay);
     }
 }
 
@@ -1004,6 +1013,29 @@ async function saveNodePosition(nodeId, x, y) {
     } catch (e) {
         console.error('[Tacit] saveNodePosition error:', e);
     }
+}
+
+// Bulk layouts (Arrange / cluster) used to fire one PUT per node at once, which
+// hammered the server. Queue positions and flush them as a single request.
+const pendingPositions = {};
+let positionFlushTimer = null;
+function saveNodePositionsBatched(nodeId, x, y) {
+    pendingPositions[nodeId] = { id: nodeId, canvas_x: x, canvas_y: y };
+    clearTimeout(positionFlushTimer);
+    positionFlushTimer = setTimeout(async () => {
+        const positions = Object.values(pendingPositions);
+        for (const k of Object.keys(pendingPositions)) delete pendingPositions[k];
+        if (!positions.length) return;
+        try {
+            await apiFetch(`${API_BASE}/nodes/positions`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ positions }),
+            });
+        } catch (e) {
+            console.error('[Tacit] saveNodePositionsBatched error:', e);
+        }
+    }, 300);
 }
 
 // ==================== INGESTION ====================
@@ -3229,7 +3261,7 @@ function autoArrangeByCategory() {
                 card.style.top = ny + 'px';
                 card.style.transform = '';
                 setTimeout(() => { card.style.transition = ''; }, 600);
-                saveNodePosition(node.id, nx, ny);
+                saveNodePositionsBatched(node.id, nx, ny);
             }
         });
 
@@ -3270,7 +3302,7 @@ function autoArrangeByDate() {
         card.style.top = ny + 'px';
         card.style.transform = '';
         setTimeout(() => { card.style.transition = ''; }, 600);
-        saveNodePosition(node.id, nx, ny);
+        saveNodePositionsBatched(node.id, nx, ny);
         node.canvas_x = nx; node.canvas_y = ny;
     });
 

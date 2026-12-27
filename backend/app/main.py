@@ -1767,50 +1767,58 @@ def _backfill_node_user_ids():
 def _reindex_missing_nodes():
     """Index nodes that are in SQLite (status=done) but missing from ChromaDB."""
     from .db.database import NodeDB
+    import time
     db_session = engine.vector_service.client  # just to check count
     node_count_in_chroma = engine.vector_service.nodes_collection.count()
 
     sql_session = engine.db.get_session()
     try:
-        done_nodes = sql_session.query(NodeDB).filter_by(status="done").all()
-        if not done_nodes:
+        # Load only ids up front — the old version pulled every done node's full
+        # content into memory at once (a likely OOM contributor on Render).
+        done_ids = [r[0] for r in sql_session.query(NodeDB.id).filter_by(status="done").all()]
+        if not done_ids:
             return
 
-        if node_count_in_chroma >= len(done_nodes):
+        if node_count_in_chroma >= len(done_ids):
             logger.info("vector_db_up_to_date", nodes=node_count_in_chroma)
             return
 
         logger.info(
             "reindexing_nodes",
             in_chroma=node_count_in_chroma,
-            in_sqlite=len(done_nodes)
+            in_sqlite=len(done_ids)
         )
         indexed = 0
-        for node in done_nodes:
+        BATCH = 25
+        for start in range(0, len(done_ids), BATCH):
+            batch_ids = done_ids[start:start + BATCH]
             try:
-                # Check if already indexed
-                existing = engine.vector_service.nodes_collection.get(ids=[node.id])
-                if existing and existing.get("ids"):
-                    continue
+                existing = engine.vector_service.nodes_collection.get(ids=batch_ids)
+                already = set((existing or {}).get("ids") or [])
             except Exception:
-                pass
-
-            embed_text = f"{node.title or ''}\n{node.summary or ''}\n{(node.content or '')[:3000]}"
-            try:
-                engine.vector_service.add_node(
-                    node_id=node.id,
-                    content=embed_text,
-                    metadata={
-                        "title": node.title or "",
-                        "type": node.type,
-                        "url": node.url or "",
-                        "tags": ", ".join(node.tags or []),
-                        "user_id": node.user_id or "",
-                    }
-                )
-                indexed += 1
-            except Exception as e:
-                logger.warning("reindex_node_failed", node_id=node.id, error=str(e))
+                already = set()
+            todo = [i for i in batch_ids if i not in already]
+            if not todo:
+                continue
+            for node in sql_session.query(NodeDB).filter(NodeDB.id.in_(todo)).all():
+                embed_text = f"{node.title or ''}\n{node.summary or ''}\n{(node.content or '')[:3000]}"
+                try:
+                    engine.vector_service.add_node(
+                        node_id=node.id,
+                        content=embed_text,
+                        metadata={
+                            "title": node.title or "",
+                            "type": node.type,
+                            "url": node.url or "",
+                            "tags": ", ".join(node.tags or []),
+                            "user_id": node.user_id or "",
+                        }
+                    )
+                    indexed += 1
+                except Exception as e:
+                    logger.warning("reindex_node_failed", node_id=node.id, error=str(e))
+            sql_session.expire_all()  # drop loaded rows so memory stays flat
+            time.sleep(0.5)  # yield CPU/IO to live requests
 
         logger.info("reindex_complete", indexed=indexed)
     finally:

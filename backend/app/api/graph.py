@@ -187,6 +187,16 @@ class NodeUpdateRequest(BaseModel):
     shared: Optional[bool] = None
 
 
+class PositionItem(BaseModel):
+    id: str
+    canvas_x: float
+    canvas_y: float
+
+
+class PositionsRequest(BaseModel):
+    positions: List[PositionItem]
+
+
 class LinkRequest(BaseModel):
     label: Optional[str] = ""
     strength: Optional[float] = 0.8
@@ -269,6 +279,27 @@ async def update_node(request: Request, node_id: str, body: NodeUpdateRequest, c
             return graph_service._node_to_dict(node)
     except HTTPException:
         raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/nodes/positions")
+async def update_node_positions(body: PositionsRequest, current_user: dict = Depends(get_current_user)):
+    """Batch-save canvas positions (Arrange / cluster layout) in one request
+    instead of one PUT per node — enforces ownership by filtering on user_id."""
+    items = {p.id: p for p in body.positions[:2000]}
+    if not items:
+        return {"updated": 0}
+    try:
+        db = get_database()
+        with db.session_scope() as session:
+            nodes = session.query(NodeDB).filter(
+                NodeDB.user_id == current_user["id"], NodeDB.id.in_(list(items))
+            ).all()
+            for n in nodes:
+                n.canvas_x = items[n.id].canvas_x
+                n.canvas_y = items[n.id].canvas_y
+            return {"updated": len(nodes)}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
